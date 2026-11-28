@@ -70,7 +70,7 @@ node tools/check-words.mjs
 
 ## Size
 
-The whole app (all five languages and four games) is about **175 KB** compressed, with no images except three small app icons. Fonts come from the phone, icons are inline SVG, and audio uses the phone's voice. After the first visit it works offline.
+The whole app (all five languages and four games) is about **165 KB** compressed, with no images except three small app icons. Fonts come from the phone, icons are inline SVG, and audio uses the phone's voice. After the first visit it works offline.
 
 ## Games
 

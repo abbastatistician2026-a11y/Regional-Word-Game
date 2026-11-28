@@ -75,7 +75,7 @@ sequenceDiagram
 
 **Indian scripts needed special care.** In English one box holds one letter. In Hindi, Kannada and Tamil, a "letter" as people read it (an *akshara*, like कि or ಪು) is often 2–4 computer characters joined together. The engine has rules for each script, so that every box holds one real akshara and the keyboard only allows valid combinations.
 
-**Levels are generated, not stored.** Instead of saving thousands of puzzles, the app *builds* each level from the word lists using a fixed "seed" number. Level 37 is therefore always the same puzzle, and the download stays tiny (about 130 KB for everything).
+**Levels are generated, not stored.** Instead of saving thousands of puzzles, the app *builds* each level from the word lists using a fixed "seed" number. Level 37 is therefore always the same puzzle, and the download stays tiny (about 165 KB for everything).
 
 ---
 
