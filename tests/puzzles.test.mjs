@@ -36,6 +36,10 @@ test('word connect words can be spelled and crosswords agree', () => {
     for (let level = 1; level <= 60; level++) {
       const p = makeConnect(cfg, entries, level);
       assert.ok(p.words.length >= 2, `${cfg.id} ${level}`);
+      assert.equal(new Set(p.words.map((w) => w.word)).size, p.words.length, `${cfg.id} ${level} repeats a word`);
+      // A fresh copy of the word list must give the same puzzle (no stale cached objects).
+      const again = makeConnect(cfg, buildWordList(cfg, createScript(cfg.script)), level);
+      assert.deepEqual(again.words.map((w) => w.word), p.words.map((w) => w.word));
       const cells = new Map();
       for (const pl of p.layout.placed) {
         const w = p.words.find((x) => x.word === pl.word);
@@ -53,4 +57,17 @@ test('word connect words can be spelled and crosswords agree', () => {
 
 test('English is uppercased', () => {
   assert.equal(createScript(en.script).normalize('cat'), 'CAT');
+});
+
+test('hundreds of different levels in every game and language', () => {
+  for (const { cfg, entries } of langs) {
+    const search = new Set();
+    const connect = new Set();
+    for (let level = 1; level <= 500; level++) {
+      search.add(makeWordSearch(cfg, entries, level).grid.flat().join(''));
+      connect.add(makeConnect(cfg, entries, level).words.map((w) => w.word).sort().join(','));
+    }
+    assert.equal(search.size, 500, `${cfg.id} word search`);
+    assert.ok(connect.size >= 300, `${cfg.id} word connect has only ${connect.size} different puzzles`);
+  }
 });

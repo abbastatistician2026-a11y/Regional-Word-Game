@@ -8,6 +8,7 @@ import { initCloud } from './cloud-ui.js';
 import { romanize, speak, addToWordBook, wordBookKey } from './learn.js';
 import { shouldAskFeedback, openFeedback } from './feedback.js';
 import APP from './app-config.js';
+import { setReminders, saveStateForWorker, markPlayedToday, supported as remindersSupported } from './notify.js';
 import { $, store, toast, statCells, showStats, showHelp, bindResultDialog, wordRow } from './ui.js';
 import en from './lang/en.js';
 import kn from './lang/kn.js';
@@ -17,9 +18,10 @@ import hi from './lang/hi.js';
 import guess from './games/guess.js';
 import search from './games/search.js';
 import connect from './games/connect.js';
+import riddle from './games/riddle.js';
 
 const LANGS = { en, hi, kn, ta, ur };
-const GAMES = { guess, search, connect };
+const GAMES = { riddle, guess, search, connect };
 
 const settings = store.get('rwg:settings', {});
 settings.seen = settings.seen || {};
@@ -31,6 +33,7 @@ let active = null; // current game module
 const saveSettings = () => store.set('rwg:settings', settings);
 const BRAND_HTML = document.getElementById('title').innerHTML;
 let feedbackDue = false;
+let remindDue = false;
 
 // ---------- learning ----------
 function learnHelpers() {
@@ -120,12 +123,26 @@ function refreshFromStorage() {
   toast('☁️ Progress synced');
 }
 
+const darkQuery = window.matchMedia('(prefers-color-scheme: dark)');
+
+/** 'light', 'dark' or 'system' (follow the phone). Older saves used a true/false "dark" flag. */
+function themeChoice() {
+  if (settings.theme) return settings.theme;
+  if (settings.dark === true) return 'dark';
+  if (settings.dark === false) return 'light';
+  return 'system';
+}
+
 function applyTheme() {
-  const dark = settings.dark ?? window.matchMedia('(prefers-color-scheme: dark)').matches;
+  const choice = themeChoice();
+  const dark = choice === 'dark' || (choice === 'system' && darkQuery.matches);
+  document.querySelectorAll('#set-theme button').forEach((b) => {
+    b.classList.toggle('active', b.dataset.theme === choice);
+    b.setAttribute('aria-checked', String(b.dataset.theme === choice));
+  });
   document.body.classList.toggle('dark', dark);
   document.body.classList.toggle('contrast', !!settings.contrast);
-  document.querySelector('meta[name="theme-color"]').content = dark ? '#121213' : '#ffffff';
-  $('set-dark').checked = dark;
+  document.querySelector('meta[name="theme-color"]').content = dark ? '#14161f' : '#f7f5f0';
   $('set-contrast').checked = !!settings.contrast;
 }
 
@@ -198,8 +215,10 @@ function showHome() {
 
 function renderHome() {
   renderStreakBanner();
+  if (lang) saveStateForWorker({ langName: lang.cfg.name, streak: overallStreak(streaks, localDateKey()) });
+  setTimeout(runPendingPrompts, 400);
   for (const g of Object.values(GAMES)) {
-    $(`card-level-${g.id}`).textContent = lang ? `${lang.cfg.name} · Level ${g.levelOf(lang.cfg.id)}` : '';
+    $(`card-level-${g.id}`).textContent = lang ? `${lang.cfg.name} · ${g.cardLabel ? 'Riddle ' : 'Level '}${g.levelOf(lang.cfg.id)}` : '';
   }
   const count = lang ? store.get(wordBookKey(lang.cfg.id), []).length : 0;
   $('wordbook-count').textContent = count
@@ -237,7 +256,10 @@ function bind() {
   });
   $('btn-help').addEventListener('click', () => (active ? active.help() : homeHelp()));
   $('btn-stats').addEventListener('click', () => (active ? active.stats() : homeStats()));
-  $('btn-settings').addEventListener('click', () => $('dlg-settings').showModal());
+  $('btn-settings').addEventListener('click', () => {
+    renderReminderSetting();
+    $('dlg-settings').showModal();
+  });
   $('btn-daily').addEventListener('click', () => active && active.toggleDaily && active.toggleDaily());
   document.addEventListener('keydown', (e) => {
     if (!active || !active.onKeyDown || e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
@@ -256,12 +278,15 @@ function bind() {
     const b = e.target.closest('[data-say]');
     if (b) sayWord(b.dataset.say, b.dataset.lang);
   });
-  // Ask for feedback once a result screen is closed, never in the middle of a puzzle.
-  $('dlg-result').addEventListener('close', () => {
-    if (!feedbackDue) return;
-    feedbackDue = false;
-    setTimeout(() => openFeedback(settings, saveSettings, { language: lang ? lang.cfg.name : '' }), 350);
+  // Ask for feedback or reminders once a result screen is closed, never in the middle of a puzzle.
+  $('dlg-result').addEventListener('close', () => setTimeout(runPendingPrompts, 350));
+  $('set-reminders').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-freq]');
+    if (b) chooseReminders(Number(b.dataset.freq));
   });
+  $('remind-1').addEventListener('click', () => { $('dlg-remind').close(); chooseReminders(1); });
+  $('remind-3').addEventListener('click', () => { $('dlg-remind').close(); chooseReminders(3); });
+  $('remind-no').addEventListener('click', () => $('dlg-remind').close());
   $('btn-result-streak').addEventListener('click', openStreak);
   let nameTimer = null;
   $('st-name').addEventListener('input', (e) => {
@@ -272,11 +297,16 @@ function bind() {
   });
   $('st-share').addEventListener('click', shareCard);
   $('st-download').addEventListener('click', downloadCard);
-  $('set-dark').addEventListener('change', (e) => {
-    settings.dark = e.target.checked;
+  $('set-theme').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-theme]');
+    if (!b) return;
+    settings.theme = b.dataset.theme;
+    delete settings.dark;
     saveSettings();
     applyTheme();
   });
+  // "Same as device" follows the phone when it switches between light and dark.
+  darkQuery.addEventListener('change', () => themeChoice() === 'system' && applyTheme());
   $('set-contrast').addEventListener('change', (e) => {
     settings.contrast = e.target.checked;
     saveSettings();
@@ -309,7 +339,10 @@ function playedToday(game) {
   settings.finished = (settings.finished || 0) + 1;
   saveSettings();
   if (shouldAskFeedback(settings)) feedbackDue = true;
+  if (settings.finished >= APP.remindersAfter && !settings.remindAsked && remindersSupported()
+      && Notification.permission === 'default') remindDue = true;
   const events = recordPlay(streaks, game, localDateKey());
+  markPlayedToday(localDateKey(), settings.reminders || 0);
   saveStreaks();
   const notes = [];
   for (const e of events) {
@@ -371,7 +404,7 @@ function cardData() {
     games: Object.values(GAMES).map((g) => ({
       name: g.name,
       streak: gameStreak(streaks, g.id, today),
-      level: lang ? g.levelOf(lang.cfg.id) : 1,
+      sub: g.cardLabel ? 'Daily' : `Level ${lang ? g.levelOf(lang.cfg.id) : 1}`,
     })),
     badges: streaks.badges,
     language: lang ? lang.cfg.name : '',
@@ -421,10 +454,58 @@ async function shareCard() {
   toast('Image saved. Attach it in WhatsApp or any chat.', 3000);
 }
 
+// ---------- prompts and reminders ----------
+function runPendingPrompts() {
+  if (document.querySelector('dialog[open]')) return;
+  if (feedbackDue) {
+    feedbackDue = false;
+    openFeedback(settings, saveSettings, { language: lang ? lang.cfg.name : '' });
+  } else if (remindDue) {
+    remindDue = false;
+    settings.remindAsked = true;
+    saveSettings();
+    $('dlg-remind').showModal();
+  }
+}
+
+async function chooseReminders(freq) {
+  const result = await setReminders(freq, { lang: lang ? lang.cfg.id : 'en', lastPlayed: streakLastPlayed() });
+  if (result === 'denied') {
+    settings.reminders = 0;
+    toast('Notifications are blocked. To allow them, open your phone Settings → Apps → Word Games India → Notifications.', 5000);
+  } else if (result === 'unsupported') {
+    settings.reminders = 0;
+    toast('This browser cannot show reminders. Install the app from Google Play to get them.', 4000);
+  } else {
+    settings.reminders = result === 'on' ? freq : 0;
+    if (result === 'on') toast(freq === 1 ? '🔔 We\'ll remind you once a day' : '🔔 We\'ll remind you up to 3 times a day');
+  }
+  saveSettings();
+  renderReminderSetting();
+}
+
+function streakLastPlayed() {
+  return recentDays(streaks, localDateKey(), 1)[0].state === 'played' ? localDateKey() : '';
+}
+
+function renderReminderSetting() {
+  const freq = settings.reminders || 0;
+  const ok = remindersSupported();
+  $('set-reminders').querySelectorAll('button').forEach((b) => {
+    b.classList.toggle('active', Number(b.dataset.freq) === freq);
+    b.setAttribute('aria-checked', String(Number(b.dataset.freq) === freq));
+    b.disabled = !ok;
+  });
+  $('reminder-note').textContent = !ok ? 'Reminders need the installed app.'
+    : freq === 3 ? 'Morning riddle, an afternoon break and an evening streak reminder. Skipped once you have played.'
+      : freq === 1 ? 'One reminder each morning when the new riddle is ready.' : '';
+}
+
 function homeHelp() {
   showHelp('Word Games', `
-    <p>Three word games, with the puzzle words in the language you choose: Hindi, Kannada, Tamil, Urdu or English.</p>
+    <p>Four word games, with the puzzle words in the language you choose: Hindi, Kannada, Tamil, Urdu or English.</p>
     <ul class="help-list">
+      <li><b>Daily Riddle</b>: one new riddle every day, one try.</li>
       <li><b>Guess the Word</b>: find a hidden word in a few tries using colour clues.</li>
       <li><b>Word Search</b>: drag across a grid to find the listed words.</li>
       <li><b>Word Connect</b>: slide across a letter wheel to fill a crossword.</li>
@@ -437,7 +518,7 @@ function homeHelp() {
 function homeStats() {
   if (!lang) return;
   showStats(`<p class="muted center">${lang.cfg.name}</p>${statCells(
-    Object.values(GAMES).map((g) => [g.levelOf(lang.cfg.id), g.name]),
+    Object.values(GAMES).filter((g) => !g.cardLabel).map((g) => [g.levelOf(lang.cfg.id), g.name]),
   )}<p class="muted center">Level reached in each game</p>`);
 }
 

@@ -5,6 +5,21 @@
 Three free word games with unlimited levels: **Guess the Word**, **Word Search** and **Word Connect**. The menus are in English; only the puzzle words are in the chosen language: **Hindi, Kannada, Tamil, Urdu or English**.
 It is one static page (HTML, CSS, JavaScript) with no server, no database and no login, so it runs on GitHub Pages for free and works offline.
 
+## Quick links
+
+- **[PUBLISHING.md](PUBLISHING.md)**: step-by-step Google Play release, including the policy forms, Data safety answers, closed testing, and ads and ad-free plans.
+- **[SECURITY.md](SECURITY.md)**: what protects what, and your security checklist.
+- **[play-store/listing.md](play-store/listing.md)**: ready-to-paste store listing; images are in `play-store/images/`.
+
+## Daily Riddle and reminders
+
+- **Daily Riddle:** one riddle a day per language, the same for everyone, one try. Types rotate: "What does this word mean?", "Which word means…?", odd one out, and missing piece. English also has classic riddles and word scrambles. It's generated from the word lists (`js/riddles.js`), and tests check a full year in every language for exactly one right answer.
+- **Reminders:** players choose Off, Once a day or Up to 3 a day in Settings. The app first explains why, after the player's 2nd finished puzzle. Messages rotate and are personal (streak, language), and afternoon and evening reminders are skipped once the player has played that day. They're sent by a free scheduled GitHub Action (`.github/workflows/reminders.yml`, `tools/send-reminders.mjs`), with Android's periodic background sync as a no-server backup. Setup is in PUBLISHING.md step 2.
+
+## Appearance
+
+Light, Dark or **Same as device** (follows the phone, including when it switches automatically at night), plus a high-contrast colour-blind palette. The calm palette is in the colour variables at the top of `css/style.css`.
+
 ## Learn while you play
 
 - **Meaning:** every word in Hindi, Kannada, Tamil and Urdu has an English meaning, shown when the player finds or solves it.
@@ -21,9 +36,26 @@ Where feedback goes is set in `js/app-config.js`:
 - **Otherwise, if `feedbackEmail` is set:** the player's email app opens with the feedback filled in.
 - **Otherwise:** it is kept only on the player's phone.
 
+## Quality checks
+
+Run before every release:
+
+```bash
+npm test
+```
+
+```bash
+node tools/check-words.mjs
+```
+
+- **Unit tests:** 33 tests covering scripts, scoring, puzzle generators, a year of riddles in every language, streaks, cloud sync and pronunciation.
+- **Level variety:** a test confirms 500 different Word Search levels in every language, at least 300 different Word Connect puzzles in levels 1–500, and no repeated words.
+- **Browser tests** (Playwright, run during development): every game in every language played to the end; themes; reminders; offline start; cloud sync across three phones.
+- **Lighthouse** (Google's audit) on the last check: Accessibility 100, Best Practices 100, SEO 100 on every page, and Performance 90+ (GitHub Pages compression and caching improve it further).
+
 ## Size
 
-The whole app (all five languages and three games) is about **97 KB** compressed, with no images except three small app icons. Fonts come from the phone, icons are inline SVG, and audio uses the phone's voice. After the first visit it works offline.
+The whole app (all five languages and four games) is about **130 KB** compressed, with no images except three small app icons. Fonts come from the phone, icons are inline SVG, and audio uses the phone's voice. After the first visit it works offline.
 
 ## Games
 

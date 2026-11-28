@@ -1,0 +1,54 @@
+{
+  "packageId": "com.statstech.wordgamesindia",
+  "host": "REPLACE-WITH-YOUR-DOMAIN",
+  "name": "Word Games India",
+  "launcherName": "Word Games",
+  "display": "standalone",
+  "orientation": "portrait",
+  "themeColor": "#3b2a8a",
+  "themeColorDark": "#14161f",
+  "navigationColor": "#f7f5f0",
+  "navigationColorDark": "#14161f",
+  "navigationDividerColor": "#dcd7cd",
+  "navigationDividerColorDark": "#303447",
+  "backgroundColor": "#3b2a8a",
+  "enableNotifications": true,
+  "startUrl": "/index.html",
+  "iconUrl": "https://REPLACE-WITH-YOUR-DOMAIN/icons/icon-512.png",
+  "maskableIconUrl": "https://REPLACE-WITH-YOUR-DOMAIN/icons/icon-512-maskable.png",
+  "monochromeIconUrl": "",
+  "splashScreenFadeOutDuration": 300,
+  "signingKey": {
+    "path": "./android.keystore",
+    "alias": "android"
+  },
+  "appVersionName": "1.0.0",
+  "appVersionCode": 1,
+  "shortcuts": [
+    {
+      "name": "Daily Riddle",
+      "shortName": "Riddle",
+      "url": "/index.html#riddle",
+      "chosenIconUrl": "https://REPLACE-WITH-YOUR-DOMAIN/icons/icon-192.png"
+    },
+    {
+      "name": "Guess the Word",
+      "shortName": "Guess",
+      "url": "/index.html#guess",
+      "chosenIconUrl": "https://REPLACE-WITH-YOUR-DOMAIN/icons/icon-192.png"
+    }
+  ],
+  "generatorApp": "bubblewrap-cli",
+  "webManifestUrl": "https://REPLACE-WITH-YOUR-DOMAIN/manifest.json",
+  "fallbackType": "customtabs",
+  "features": {},
+  "alphaDependencies": {
+    "enabled": false
+  },
+  "enableSiteSettingsShortcut": true,
+  "isChromeOSOnly": false,
+  "isMetaQuest": false,
+  "fullScopeUrl": "https://REPLACE-WITH-YOUR-DOMAIN/",
+  "minSdkVersion": 21,
+  "fingerprints": []
+}

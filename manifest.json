@@ -31,5 +31,42 @@
     "games",
     "education",
     "entertainment"
+  ],
+  "id": "./index.html",
+  "prefer_related_applications": false,
+  "shortcuts": [
+    {
+      "name": "Daily Riddle",
+      "short_name": "Riddle",
+      "url": "./index.html#riddle",
+      "icons": [
+        {
+          "src": "icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Guess the Word",
+      "short_name": "Guess",
+      "url": "./index.html#guess",
+      "icons": [
+        {
+          "src": "icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Word Search",
+      "short_name": "Search",
+      "url": "./index.html#search",
+      "icons": [
+        {
+          "src": "icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    }
   ]
 }

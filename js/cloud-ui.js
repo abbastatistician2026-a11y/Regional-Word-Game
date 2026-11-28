@@ -7,6 +7,19 @@ import { $, toast, onStoreChange } from './ui.js';
 let sync = null;
 let cloudAdapter = null;
 
+/** Store this phone's push address so the reminder sender can reach it. */
+export async function savePushSubscription(id, data, merge = false) {
+  if (!cloudAdapter || !cloudAdapter.savePushSub) return false;
+  await cloudAdapter.savePushSub(id, data, merge);
+  return true;
+}
+
+export async function deletePushSubscription(id) {
+  if (!cloudAdapter || !cloudAdapter.deletePushSub) return false;
+  await cloudAdapter.deletePushSub(id);
+  return true;
+}
+
 /** Save a feedback entry in the cloud, if cloud is set up. Returns true if sent. */
 export async function submitFeedbackToCloud(entry) {
   if (!cloudAdapter || !cloudAdapter.submitFeedback) return false;
@@ -15,8 +28,9 @@ export async function submitFeedbackToCloud(entry) {
 }
 
 export async function initCloud({ onRemoteChange }) {
-  // Automated tests can supply a fake cloud here; real players always use Firebase.
-  const testAdapter = window.__rwgCloudAdapter;
+  // Automated tests can supply a fake cloud, but only on a local test server.
+  const isLocal = ['localhost', '127.0.0.1'].includes(location.hostname);
+  const testAdapter = isLocal ? window.__rwgCloudAdapter : null;
   if (!config && !testAdapter) return; // cloud save is off: nothing to show
   $('acct').hidden = false;
   renderUser(null);

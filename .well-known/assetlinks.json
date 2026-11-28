@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.statstech.wordgamesindia",
+      "sha256_cert_fingerprints": [
+        "REPLACE-WITH-SHA256-FROM-PLAY-CONSOLE (App integrity \u2192 App signing key certificate)"
+      ]
+    }
+  }
+]

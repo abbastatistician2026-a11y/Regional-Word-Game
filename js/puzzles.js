@@ -133,6 +133,18 @@ export function connectSettings(cfg, level) {
   };
 }
 
+const baseCache = new Map();
+/** Words of this length whose letters also spell at least 2 other words, in a fixed shuffled order. */
+function qualifyingBases(cfg, usable, len) {
+  const key = `${cfg.id}:${len}:${usable.length}`;
+  if (!baseCache.has(key)) {
+    const list = usable.filter((b) => b.units.length === len
+      && usable.filter((e) => e.word !== b.word && canSpell(e.units, b.units)).length >= 2);
+    baseCache.set(key, shuffle(list, seededRandom(key)));
+  }
+  return baseCache.get(key);
+}
+
 /**
  * Returns { wheel: units[], words: [entry], bonus: [entry], layout, cat }.
  * Tries the classic "all words from one word's letters" puzzle first (works well
@@ -146,15 +158,17 @@ export function makeConnect(cfg, entries, level) {
   let wheel = null;
   let cat = null;
 
-  // 1. Base-word puzzle.
-  for (const base of shuffle(usable.filter((e) => e.units.length === st.baseLen), rand)) {
-    const fits = usable.filter((e) => canSpell(e.units, base.units));
-    if (fits.length >= 3) {
-      const others = shuffle(fits.filter((e) => e !== base), rand).slice(0, st.words - 1);
-      words = [base, ...others];
-      wheel = base.units;
-      break;
-    }
+  // 1. Base-word puzzle (all words come from one word's letters). Qualifying base words are
+  //    used in a fixed shuffled order, so none repeats until all have been used. When only a
+  //    few exist for this length, they are used on every 4th level only, for variety.
+  const bases = qualifyingBases(cfg, usable, st.baseLen);
+  const useBase = bases.length >= 20 || (bases.length > 0 && level % 4 === 0);
+  if (useBase) {
+    const round = bases.length >= 20 ? level - 1 : Math.floor(level / 4);
+    const base = bases[round % bases.length];
+    const fits = shuffle(usable.filter((e) => e.word !== base.word && canSpell(e.units, base.units)), rand);
+    words = [base, ...fits.slice(0, st.words - 1)];
+    wheel = base.units;
   }
 
   // 2. Themed puzzle: a few words from one category, wheel = all their units.

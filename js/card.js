@@ -101,14 +101,14 @@ export function drawCard(canvas, data) {
   data.games.forEach((g, k) => {
     const cx = px + colW * k + colW / 2;
     ctx.fillStyle = 'rgba(255,255,255,0.75)';
-    ctx.font = `600 30px ${FONT}`;
+    fitText(ctx, g.name, colW - 16, 30, 600);
     ctx.fillText(g.name, cx, py + 60);
     ctx.fillStyle = '#ffffff';
     ctx.font = `800 52px ${FONT}`;
     ctx.fillText(`🔥 ${g.streak}`, cx, py + 130);
     ctx.fillStyle = '#ffd59e';
     ctx.font = `700 32px ${FONT}`;
-    ctx.fillText(`Level ${g.level}`, cx, py + 185);
+    ctx.fillText(g.sub, cx, py + 185);
   });
 
   // Badges

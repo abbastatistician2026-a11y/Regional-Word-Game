@@ -19,6 +19,23 @@ service cloud.firestore {
         && request.resource.data.tags is list && request.resource.data.tags.size() <= 6
         && request.resource.data.createdAt == request.time;
     }
+    // Push addresses for reminders. The document ID is a SHA-256 hash of the address, so it
+    // cannot be guessed. The app can add, update or remove its own entry but never read any;
+    // only the reminder sender (server, admin rights) reads them.
+    match /pushSubs/{id} {
+      function valid(d) {
+        return d.keys().hasOnly(['endpoint', 'p256dh', 'auth', 'freq', 'lang', 'lastPlayed', 'updatedAt'])
+          && d.endpoint is string && d.endpoint.matches('https://.{10,800}')
+          && d.p256dh is string && d.p256dh.size() < 200
+          && d.auth is string && d.auth.size() < 100
+          && d.freq in [1, 3]
+          && d.lang is string && d.lang.size() <= 5
+          && d.lastPlayed is string && d.lastPlayed.size() <= 10
+          && d.updatedAt == request.time;
+      }
+      allow create, update: if id.size() == 64 && valid(request.resource.data);
+      allow delete: if id.size() == 64;
+    }
     // Everything else is closed.
     match /{document=**} {
       allow read, write: if false;

@@ -57,6 +57,13 @@ export async function createFirebaseAdapter(config) {
         if (snap.exists() && !snap.metadata.hasPendingWrites) cb(snap.data());
       }, () => {});
     },
+    /** Push addresses for reminders. Only the sender (with admin rights) can read them. */
+    savePushSub(id, data, merge) {
+      return setDoc(doc(db, 'pushSubs', id), { ...data, updatedAt: serverTimestamp() }, { merge });
+    },
+    deletePushSub(id) {
+      return deleteDoc(doc(db, 'pushSubs', id));
+    },
     /** Ratings and comments go to the "feedback" collection (readable only in the Firebase console). */
     submitFeedback(entry) {
       return addDoc(collection(db, 'feedback'), {

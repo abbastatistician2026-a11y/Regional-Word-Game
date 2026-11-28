@@ -103,14 +103,18 @@ function layout() {
   if (!C || !puzzle) return;
   const wrap = $('c-cross-wrap');
   const { rows, cols } = puzzle.layout;
-  const x = Math.floor(Math.min((wrap.clientWidth - 16) / cols, (wrap.clientHeight - 8) / rows, 56)) - 4;
+  const GAP = 4; // must match the grid gap in CSS
+  const x = Math.floor(Math.min((wrap.clientWidth - 16 - GAP * (cols - 1)) / cols, (wrap.clientHeight - 8 - GAP * (rows - 1)) / rows, 52));
   $('c-cross').style.setProperty('--xcell', `${Math.max(22, x)}px`);
   const w = $('c-wheel');
   const size = Math.min(window.innerWidth * 0.6, 270, Math.max(180, window.innerHeight * 0.32));
   w.style.width = w.style.height = `${size}px`;
   const n = wheel.length;
-  radius = Math.min(30, (size * 0.9) / (n + 2.2));
-  radius = Math.max(radius, Math.min(30, size / 7));
+  // Largest circle size where neighbouring letters do not touch: the distance between two
+  // neighbours on a ring of radius R is 2R·sin(π/n), and R = size/2 − radius − 6.
+  const sinA = Math.sin(Math.PI / Math.max(n, 2));
+  const GAP_PX = 6;
+  radius = Math.min(32, ((size / 2 - 6) * sinA - GAP_PX / 2) / (1 + sinA));
   const R = size / 2 - radius - 6;
   centers = wheel.map((_, i) => {
     const a = (i / n) * Math.PI * 2 - Math.PI / 2;
