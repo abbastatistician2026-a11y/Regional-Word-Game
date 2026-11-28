@@ -1,9 +1,17 @@
-# Word Game – Kannada, Tamil, Urdu
+# Word Games – English, Kannada, Tamil, Urdu
 
-A free word puzzle with unlimited levels. Guess the hidden word with the help of a category clue.
+Three free word games with unlimited levels: **Guess the Word**, **Word Search** and **Word Connect**. The menus are in English; only the puzzle words are in the chosen language (English, Kannada, Tamil or Urdu).
 It is one static page (HTML, CSS, JavaScript) with no server, no database and no login, so it runs on GitHub Pages for free and works offline.
 
-## Features
+## Games
+
+- **Guess the Word**: guess a hidden word with colour clues and a category hint.
+- **Word Search**: drag across a grid to find themed words. Grids grow and directions get harder with each level. Found words show their English meaning.
+- **Word Connect**: slide across a wheel of letters (or aksharas) to fill a small crossword. Extra real words count as bonus words and earn hints.
+
+All puzzles are generated from the word lists, so a new language works in every game without extra code. Each level's puzzle is generated from a fixed seed, so it is the same after a reload.
+
+## Guess the Word features
 
 - Unlimited levels. Words don't repeat until the whole list has been played, and they get longer as levels rise.
 - Category clue for every word (Animal, Food, Home and so on), shown in the language and in English.
@@ -19,15 +27,18 @@ It is one static page (HTML, CSS, JavaScript) with no server, no database and no
 
 | Language | One box holds | Keyboard |
 |---|---|---|
+| English | one letter | QWERTY |
 | Kannada | one akshara, including conjuncts (ಪು · ಸ್ತ · ಕ) | vowel signs on top, consonants below, `ಅ ಆ` switches to vowels |
 | Tamil | one letter as written; pulli letters are separate (அ · ம் · மா) | same layout, `அ ஆ` switches to vowels |
 | Urdu | one letter (ک · ت · ا · ب); ھ counts as a letter | right-to-left alphabet |
 
-To add a language, add a file in `js/lang/` (alphabet, keyboard, difficulty tiers and words) and register it in `js/app.js`. The engine needs no changes.
+To add a language, add a file in `js/lang/` (alphabet, keyboard, difficulty tiers and words) and register it in `js/app.js`. The games need no changes.
+
+In Word Connect, English, Tamil and Urdu usually get real crosswords. Kannada aksharas rarely repeat between words, so most Kannada levels show the words as separate rows instead.
 
 ## ⚠️ Before launch: review the word lists
 
-The word lists in `js/lang/*.js` are **drafts**. A fluent reader must check every word for spelling, common usage and suitability. Each word has an English gloss after `|` to make review faster.
+The word lists in `js/lang/*.js` are **drafts** (about 630 English words and about 350 in each other language). A fluent reader must check every word for spelling, common usage and suitability. Each word has an English gloss after `|` to make review faster.
 
 ```bash
 node tools/check-words.mjs --list

@@ -26,6 +26,7 @@ export function createScript(s) {
 
   function normalize(str) {
     let out = String(str).normalize('NFC');
+    if (s.upper) out = out.toUpperCase();
     for (const [from, to] of replacements) out = out.split(from).join(to);
     return out.normalize('NFC').trim();
   }
@@ -256,3 +257,23 @@ export function shareGrid(evals, { rtl = false, contrast = false } = {}) {
 }
 
 export const BADGES = [10, 25, 50, 100, 250, 500, 1000];
+
+/** Small deterministic random generator, so a level's puzzle is the same after a reload. */
+export function seededRandom(seed) {
+  let a = typeof seed === 'number' ? seed : hashString(String(seed));
+  return () => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+export function shuffle(arr, rand = Math.random) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}

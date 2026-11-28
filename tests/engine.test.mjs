@@ -7,6 +7,7 @@ import {
 import kn from '../js/lang/kn.js';
 import ta from '../js/lang/ta.js';
 import ur from '../js/lang/ur.js';
+import en from '../js/lang/en.js';
 
 const K = createScript(kn.script);
 const T = createScript(ta.script);
@@ -88,7 +89,7 @@ test('share grid reverses rows for RTL', () => {
 });
 
 test('all languages build word lists', () => {
-  for (const [cfg, s] of [[kn, K], [ta, T], [ur, U]]) {
+  for (const [cfg, s] of [[kn, K], [ta, T], [ur, U], [en, createScript(en.script)]]) {
     const list = buildWordList(cfg, s);
     assert.ok(list.length > 300, cfg.id);
     for (const e of list) assert.ok(e.units.every((u) => s.isWellFormedUnit(u)), e.word);

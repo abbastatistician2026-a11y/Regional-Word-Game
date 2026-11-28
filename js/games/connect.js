@@ -1,0 +1,332 @@
+// Game 3: Word Connect. Join letters on the wheel to fill the crossword.
+import { makeConnect } from '../puzzles.js';
+import { BADGES, shuffle } from '../engine.js';
+import { $, toast, statCells, showHelp, showStats, showResult, showList, gameUrl, levelProgress, esc } from '../ui.js';
+
+const BONUS_PER_HINT = 3;
+
+let C = null;
+let P = null;
+let puzzle = null;
+let wheel = []; // display order
+let path = []; // indexes into wheel
+let pointer = null; // [x, y] while dragging
+let centers = [];
+let radius = 24;
+let bound = false;
+
+export default {
+  id: 'connect',
+  name: 'Word Connect',
+  levelOf: (langId) => levelProgress(langId, 'connect').level,
+  mount(ctx) {
+    C = ctx;
+    P = levelProgress(C.cfg.id, 'connect');
+    P.bonusTotal = P.bonusTotal || 0;
+    if (!bound) bind();
+    load();
+  },
+  unmount() { C = null; },
+  onResize: layout,
+  help,
+  stats,
+};
+
+function load() {
+  puzzle = makeConnect(C.cfg, C.entries, P.level);
+  const valid = new Set(puzzle.words.map((w) => w.word));
+  P.found = P.found.filter((w) => valid.has(w));
+  wheel = [...puzzle.wheel];
+  path = [];
+  $('c-level').textContent = `Level ${P.level}`;
+  $('c-cat').textContent = puzzle.themed ? C.cfg.categories[puzzle.cat].en : `Find ${puzzle.words.length} words`;
+  $('c-cross').dir = C.cfg.dir;
+  $('c-cross').style.fontFamily = C.cfg.font;
+  $('c-wheel').style.fontFamily = C.cfg.font;
+  $('c-preview').style.fontFamily = C.cfg.font;
+  $('c-preview').dir = C.cfg.dir;
+  renderCross();
+  renderInfo();
+  layout();
+}
+
+function renderInfo() {
+  $('c-hints').textContent = P.hints;
+  $('c-hint').disabled = P.hints <= 0;
+  $('c-bonus-count').textContent = P.bonus.length;
+  $('c-bonus').hidden = !puzzle.bonus.length;
+}
+
+// ---------- crossword ----------
+const cellKey = (r, c) => `${r},${c}`;
+
+function cellMap() {
+  const m = new Map();
+  for (const p of puzzle.layout.placed) {
+    const w = puzzle.words.find((x) => x.word === p.word);
+    p.cells.forEach(([r, c], i) => {
+      const k = cellKey(r, c);
+      const e = m.get(k) || { unit: w.units[i], words: [] };
+      e.words.push(p.word);
+      m.set(k, e);
+    });
+  }
+  return m;
+}
+
+function renderCross(flashWord) {
+  const { rows, cols, kind } = puzzle.layout;
+  const box = $('c-cross');
+  box.className = kind === 'rows' ? 'rows' : '';
+  box.style.gridTemplateColumns = `repeat(${cols}, var(--xcell))`;
+  box.style.gridTemplateRows = `repeat(${rows}, var(--xcell))`;
+  const m = cellMap();
+  const flash = new Set();
+  if (flashWord) puzzle.layout.placed.find((p) => p.word === flashWord).cells.forEach(([r, c]) => flash.add(cellKey(r, c)));
+  let html = '';
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const e = m.get(cellKey(r, c));
+      if (!e) {
+        html += '<div class="xblank"></div>';
+        continue;
+      }
+      const shown = e.words.some((w) => P.found.includes(w)) || P.revealed.includes(cellKey(r, c));
+      html += `<div class="xcell${shown ? ' shown' : ''}${flash.has(cellKey(r, c)) ? ' pop' : ''}">${shown ? esc(e.unit) : ''}</div>`;
+    }
+  }
+  box.innerHTML = html;
+}
+
+// ---------- layout ----------
+function layout() {
+  if (!C || !puzzle) return;
+  const wrap = $('c-cross-wrap');
+  const { rows, cols } = puzzle.layout;
+  const x = Math.floor(Math.min((wrap.clientWidth - 16) / cols, (wrap.clientHeight - 8) / rows, 56)) - 4;
+  $('c-cross').style.setProperty('--xcell', `${Math.max(22, x)}px`);
+  const w = $('c-wheel');
+  const size = Math.min(window.innerWidth * 0.6, 270, Math.max(180, window.innerHeight * 0.32));
+  w.style.width = w.style.height = `${size}px`;
+  const n = wheel.length;
+  radius = Math.min(30, (size * 0.9) / (n + 2.2));
+  radius = Math.max(radius, Math.min(30, size / 7));
+  const R = size / 2 - radius - 6;
+  centers = wheel.map((_, i) => {
+    const a = (i / n) * Math.PI * 2 - Math.PI / 2;
+    return [size / 2 + R * Math.cos(a), size / 2 + R * Math.sin(a)];
+  });
+  w.querySelectorAll('.wletter').forEach((el) => el.remove());
+  wheel.forEach((u, i) => {
+    const d = document.createElement('div');
+    d.className = 'wletter';
+    d.textContent = u;
+    d.style.width = d.style.height = `${radius * 2}px`;
+    d.style.left = `${centers[i][0] - radius}px`;
+    d.style.top = `${centers[i][1] - radius}px`;
+    d.style.fontSize = `${radius * (u.length > 1 ? 0.75 : 0.95)}px`;
+    w.appendChild(d);
+  });
+  const svg = $('c-wheel-svg');
+  svg.setAttribute('viewBox', `0 0 ${size} ${size}`);
+  draw();
+}
+
+function draw() {
+  const letters = $('c-wheel').querySelectorAll('.wletter');
+  letters.forEach((el, i) => el.classList.toggle('on', path.includes(i)));
+  let html = '';
+  for (let i = 1; i < path.length; i++) {
+    const [x0, y0] = centers[path[i - 1]];
+    const [x1, y1] = centers[path[i]];
+    html += `<line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}"/>`;
+  }
+  if (path.length && pointer) {
+    const [x0, y0] = centers[path[path.length - 1]];
+    html += `<line x1="${x0}" y1="${y0}" x2="${pointer[0]}" y2="${pointer[1]}"/>`;
+  }
+  $('c-wheel-svg').innerHTML = html;
+  $('c-preview').innerHTML = path.map((i) => `<span>${esc(wheel[i])}</span>`).join('');
+}
+
+// ---------- input ----------
+function local(e) {
+  const r = $('c-wheel').getBoundingClientRect();
+  return [e.clientX - r.left, e.clientY - r.top];
+}
+
+function letterAt([x, y]) {
+  let best = -1;
+  let bestD = Infinity;
+  centers.forEach(([cx, cy], i) => {
+    const d = Math.hypot(cx - x, cy - y);
+    if (d < bestD) { bestD = d; best = i; }
+  });
+  return bestD <= radius * 1.05 ? best : -1;
+}
+
+function bind() {
+  bound = true;
+  const w = $('c-wheel');
+  w.addEventListener('pointerdown', (e) => {
+    if (!C) return;
+    const pt = local(e);
+    const i = letterAt(pt);
+    if (i < 0) return;
+    e.preventDefault();
+    w.setPointerCapture(e.pointerId);
+    path = [i];
+    pointer = pt;
+    draw();
+  });
+  w.addEventListener('pointermove', (e) => {
+    if (!path.length) return;
+    pointer = local(e);
+    const i = letterAt(pointer);
+    if (i >= 0) {
+      if (path.length > 1 && i === path[path.length - 2]) path.pop();
+      else if (!path.includes(i)) path.push(i);
+    }
+    draw();
+  });
+  const end = () => {
+    if (!path.length) return;
+    const units = path.map((i) => wheel[i]);
+    path = [];
+    pointer = null;
+    draw();
+    submit(units);
+  };
+  w.addEventListener('pointerup', end);
+  w.addEventListener('pointercancel', () => { path = []; pointer = null; draw(); });
+  $('c-shuffle').addEventListener('click', () => {
+    if (!C) return;
+    wheel = shuffle(wheel);
+    layout();
+  });
+  $('c-hint').addEventListener('click', useHint);
+  $('c-bonus').addEventListener('click', () => {
+    if (!C) return;
+    const list = P.bonus.length
+      ? P.bonus.map((wd) => {
+        const e = puzzle.bonus.find((b) => b.word === wd);
+        return `<span class="chip found">${esc(wd)}${e && e.gloss ? ` <small>${esc(e.gloss)}</small>` : ''}</span>`;
+      }).join('')
+      : '<p class="muted">None yet.</p>';
+    showList('Bonus words', `<p class="muted">Extra real words you can make from the wheel. Every ${BONUS_PER_HINT} bonus words give you a 💡 hint. ${puzzle.bonus.length - P.bonus.length} still hidden in this level.</p><div class="word-chips" style="font-family:${C.cfg.font}" dir="${C.cfg.dir}">${list}</div>`);
+  });
+}
+
+function submit(units) {
+  const minLen = C.cfg.script.mode === 'alphabet' ? 3 : 2;
+  if (units.length < minLen) return;
+  const word = units.join('');
+  const target = puzzle.words.find((w) => w.word === word);
+  if (target) {
+    if (P.found.includes(word)) return toast('Already found');
+    markFound(target);
+    return;
+  }
+  const bonus = puzzle.bonus.find((b) => b.word === word);
+  if (bonus) {
+    if (P.bonus.includes(word)) return toast('Bonus word already found');
+    P.bonus.push(word);
+    P.bonusTotal++;
+    let msg = `⭐ Bonus word: ${word}${bonus.gloss ? ` · ${bonus.gloss}` : ''}`;
+    if (P.bonusTotal % BONUS_PER_HINT === 0) {
+      P.hints++;
+      msg += '  💡 +1';
+    }
+    P.save();
+    renderInfo();
+    return toast(msg);
+  }
+  const prev = $('c-preview');
+  prev.innerHTML = units.map((u) => `<span>${esc(u)}</span>`).join('');
+  prev.classList.remove('shake');
+  void prev.offsetWidth;
+  prev.classList.add('shake');
+  setTimeout(() => { if (!path.length) prev.innerHTML = ''; }, 500);
+}
+
+function markFound(w) {
+  P.found.push(w.word);
+  P.save();
+  renderCross(w.word);
+  if (w.gloss) toast(`${w.word} · ${w.gloss}`, 1200);
+  if (P.found.length === puzzle.words.length) complete();
+}
+
+function useHint() {
+  if (!C) return;
+  if (P.hints <= 0) return toast('No hints left. Finish levels or find bonus words to earn more.');
+  const m = cellMap();
+  const hidden = [];
+  for (const p of puzzle.layout.placed) {
+    if (P.found.includes(p.word)) continue;
+    for (const [r, c] of p.cells) {
+      const k = cellKey(r, c);
+      if (!P.revealed.includes(k) && !m.get(k).words.some((x) => P.found.includes(x))) hidden.push({ k, word: p.word });
+    }
+  }
+  if (!hidden.length) return;
+  // Reveal the first hidden box of the first unfinished word.
+  const pick = hidden[0];
+  P.revealed.push(pick.k);
+  P.hints--;
+  P.save();
+  renderInfo();
+  // A word whose boxes are now all visible counts as found.
+  const done = puzzle.layout.placed.filter((p) => !P.found.includes(p.word)
+    && p.cells.every(([r, c]) => P.revealed.includes(cellKey(r, c)) || m.get(cellKey(r, c)).words.some((x) => P.found.includes(x))));
+  renderCross();
+  const level = P.level;
+  for (const p of done) {
+    if (P.level !== level) break;
+    markFound(puzzle.words.find((x) => x.word === p.word));
+  }
+}
+
+function complete() {
+  const level = P.level;
+  P.completed++;
+  P.level++;
+  P.hints++;
+  P.found = [];
+  P.revealed = [];
+  const bonusFound = P.bonus.length;
+  P.bonus = [];
+  const notes = ['💡 +1 hint'];
+  for (const b of BADGES) if (P.completed === b) notes.push(`🏅 Badge: ${b} levels!`);
+  P.save();
+  setTimeout(() => {
+    if (!C) return;
+    showResult({
+      title: 'Level complete!',
+      notes,
+      stats: [[P.level, 'Next level'], [P.completed, 'Completed'], [bonusFound, 'Bonus words']],
+      shareText: () => `Word Connect (${C.cfg.name}) · Level ${level} ✅${bonusFound ? ` +${bonusFound} bonus` : ''}\n${gameUrl(C.cfg.id)}`,
+      nextLabel: `Level ${P.level} ▶`,
+      onNext: load,
+    });
+  }, 900);
+}
+
+function stats() {
+  showStats(`<p class="muted center">Word Connect · ${C.cfg.name}</p>${statCells([
+    [P.level, 'Level'], [P.completed, 'Completed'], [P.bonusTotal, 'Bonus words'], [P.hints, 'Hints'],
+  ])}<h3>Badges</h3><div class="badges">${BADGES.map(
+    (b) => `<span class="badge${P.completed >= b ? ' got' : ''}">🏅 ${b}</span>`,
+  ).join('')}</div>`);
+}
+
+function help() {
+  showHelp('Word Connect', `
+    <p>Fill every empty box at the top with a word.</p>
+    <ul class="help-list">
+      <li>Put your finger on a ${C.cfg.script.mode === 'akshara' ? 'circle' : 'letter'} in the wheel and <b>slide</b> through the others to spell a word, then let go.</li>
+      <li>Each circle can be used once per word. Slide back to undo the last one.</li>
+      <li>⭐ Real words that are not in the boxes count as bonus words. Every ${BONUS_PER_HINT} bonus words give you a hint.</li>
+      <li>🔀 shuffles the wheel. 💡 shows one box.</li>
+    </ul>`);
+}

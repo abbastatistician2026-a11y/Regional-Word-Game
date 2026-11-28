@@ -5,9 +5,10 @@ import { createScript, buildWordList, poolFor } from '../js/engine.js';
 import kn from '../js/lang/kn.js';
 import ta from '../js/lang/ta.js';
 import ur from '../js/lang/ur.js';
+import en from '../js/lang/en.js';
 
 let problems = 0;
-for (const cfg of [kn, ta, ur]) {
+for (const cfg of [en, kn, ta, ur]) {
   const script = createScript(cfg.script);
   const seen = new Map();
   for (const [catId, cat] of Object.entries(cfg.categories)) {
@@ -16,7 +17,7 @@ for (const cfg of [kn, ta, ur]) {
       const word = script.normalize(w);
       const units = script.segment(word);
       const bad = units.filter((u) => !script.isWellFormedUnit(u));
-      if (!gloss) report(cfg, `${w}: missing gloss`);
+      if (!gloss && !cfg.noGloss) report(cfg, `${w}: missing gloss`);
       if (bad.length) {
         const cps = Array.from(word).map((c) => `${c} U+${c.codePointAt(0).toString(16).toUpperCase()} ${script.kind(c)}`);
         report(cfg, `${w}: bad unit(s) ${bad.join(', ')}\n      ${cps.join('\n      ')}`);
