@@ -15,7 +15,7 @@ export async function createFirebaseAdapter(config) {
     getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult,
     signOut, onAuthStateChanged, deleteUser,
   } = authMod;
-  const { getFirestore, doc, getDoc, setDoc, deleteDoc, onSnapshot } = fsMod;
+  const { getFirestore, doc, getDoc, setDoc, deleteDoc, onSnapshot, collection, addDoc, serverTimestamp } = fsMod;
 
   const app = initializeApp(config);
   const auth = getAuth(app);
@@ -56,6 +56,18 @@ export async function createFirebaseAdapter(config) {
       return onSnapshot(ref(uid), (snap) => {
         if (snap.exists() && !snap.metadata.hasPendingWrites) cb(snap.data());
       }, () => {});
+    },
+    /** Ratings and comments go to the "feedback" collection (readable only in the Firebase console). */
+    submitFeedback(entry) {
+      return addDoc(collection(db, 'feedback'), {
+        rating: entry.rating,
+        tags: entry.tags,
+        comment: entry.comment,
+        language: entry.language,
+        finished: entry.finished,
+        app: entry.app,
+        createdAt: serverTimestamp(),
+      });
     },
     async remove(uid) {
       await deleteDoc(ref(uid));

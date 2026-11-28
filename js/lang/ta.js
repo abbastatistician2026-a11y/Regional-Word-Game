@@ -8,6 +8,20 @@ export default {
   dir: 'ltr',
   unitName: 'letter',
   useNear: true,
+  speech: 'ta-IN',
+  roman: {
+    inherent: 'a',
+    tamilSounds: true,
+    anusvara: { labial: 'm', other: 'n', end: 'm' },
+    vowels: { 'அ': 'a', 'ஆ': 'aa', 'இ': 'i', 'ஈ': 'ee', 'உ': 'u', 'ஊ': 'oo', 'எ': 'e', 'ஏ': 'ē', 'ஐ': 'ai', 'ஒ': 'o', 'ஓ': 'ō', 'ஔ': 'au' },
+    consonants: {
+      'க': 'k', 'ங': 'ng', 'ச': 'ch', 'ஞ': 'ny', 'ட': 't', 'ண': 'n', 'த': 'th', 'ந': 'n', 'ப': 'p', 'ம': 'm',
+      'ய': 'y', 'ர': 'r', 'ல': 'l', 'வ': 'v', 'ழ': 'zh', 'ள': 'l', 'ற': 'r', 'ன': 'n',
+      'ஜ': 'j', 'ஷ': 'sh', 'ஸ': 's', 'ஹ': 'h',
+    },
+    signs: { 'ா': 'aa', 'ி': 'i', 'ீ': 'ee', 'ு': 'u', 'ூ': 'oo', 'ெ': 'e', 'ே': 'ē', 'ை': 'ai', 'ொ': 'o', 'ோ': 'ō', 'ௌ': 'au', 'ௗ': '' },
+    modifiers: { 'ஃ': 'h' },
+  },
   font: '"Noto Sans Tamil", "Latha", "Vijaya", sans-serif',
   script: {
     mode: 'akshara',

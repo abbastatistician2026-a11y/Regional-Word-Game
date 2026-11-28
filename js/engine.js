@@ -21,6 +21,7 @@ export function createScript(s) {
   const modifiers = set(s.modifiers);
   const letters = set(s.letters);
   const virama = s.virama || '';
+  const nukta = s.nukta || ''; // Devanagari dot below (ज़, ड़): belongs to the consonant before it
   const mode = s.mode || 'akshara';
   const replacements = Object.entries(s.replacements || {});
 
@@ -38,11 +39,12 @@ export function createScript(s) {
     if (signs.has(c)) return 'sign';
     if (modifiers.has(c)) return 'modifier';
     if (virama && c === virama) return 'virama';
+    if (nukta && c === nukta) return 'nukta';
     if (ZW.has(c) || ARABIC_MARKS.test(c)) return 'mark';
     return 'other';
   }
 
-  const isMark = (c) => ['sign', 'modifier', 'virama', 'mark'].includes(kind(c));
+  const isMark = (c) => ['sign', 'modifier', 'virama', 'mark', 'nukta'].includes(kind(c));
 
   function segment(str) {
     const out = [];
@@ -97,6 +99,8 @@ export function createScript(s) {
         return units.length < length;
       case 'sign':
       case 'virama':
+        return lastKind === 'consonant' || lastKind === 'nukta';
+      case 'nukta':
         return lastKind === 'consonant';
       case 'modifier':
         return !!last && lastKind !== 'modifier' && lastKind !== 'virama';

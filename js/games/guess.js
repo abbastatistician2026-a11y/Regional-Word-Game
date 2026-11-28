@@ -127,7 +127,7 @@ function renderInfo() {
   $('g-cat').textContent = cat ? cat.en : '';
   $('g-hints').textContent = progress.hints;
   $('g-hint').disabled = !canHint();
-  $('btn-daily').textContent = mode === 'daily' ? '🔢' : '📅';
+  $('btn-daily').innerHTML = `<svg><use href="#${mode === 'daily' ? 'i-levels' : 'i-calendar'}"/></svg>`;
   $('btn-daily').setAttribute('aria-label', mode === 'daily' ? 'Back to levels' : 'Daily bonus word');
 }
 
@@ -210,7 +210,7 @@ function sizeBoard() {
   $('board').style.setProperty('--tile', `${Math.max(28, Math.floor(Math.min(w, h, 66)))}px`);
 }
 
-const isMarkKind = (k) => ['sign', 'virama', 'modifier', 'mark'].includes(C.script.kind(k));
+const isMarkKind = (k) => ['sign', 'virama', 'modifier', 'mark', 'nukta'].includes(C.script.kind(k));
 
 function keyLabel(k) {
   if (k === 'ENTER') return 'Enter';
@@ -272,7 +272,7 @@ function onKey(k) {
     }
   } else {
     const kind = C.script.kind(k);
-    if (kind === 'sign' || kind === 'virama') toast('Type a consonant first, then the vowel sign');
+    if (kind === 'sign' || kind === 'virama' || kind === 'nukta') toast('Type a consonant first, then the vowel sign');
     else shakeRow();
     return;
   }
@@ -364,6 +364,7 @@ function useHint() {
 // ---------- results ----------
 function finish(won) {
   const notes = C.recordPlay('guess');
+  C.learn.add([game.word]);
   if (game.mode === 'level') {
     const st = progress.stats;
     st.played++;
@@ -405,6 +406,8 @@ function result() {
   showResult({
     title: game.won ? messages[Math.min(game.guesses.length - 1, messages.length - 1)] : 'Not this time',
     answer: game.word,
+    roman: C.learn.info(game.word).roman,
+    say: C.cfg.id,
     answerDir: C.cfg.dir,
     answerFont: C.cfg.font,
     gloss: game.gloss,
@@ -426,7 +429,7 @@ function shareText() {
   const head = game.mode === 'daily' ? `Daily #${game.day}` : `Level ${game.level}`;
   const score = game.won ? `${game.guesses.length}/${game.tries}` : `X/${game.tries}`;
   const grid = shareGrid(game.evals, { rtl: C.cfg.dir === 'rtl', contrast: !!C.settings.contrast });
-  return `Guess the Word (${C.cfg.name}) · ${head} · ${score}\n${grid}\n${gameUrl(C.cfg.id)}`;
+  return `Word Games India · Guess the Word (${C.cfg.name}) · ${head} · ${score}\n${grid}\n${gameUrl(C.cfg.id)}`;
 }
 
 function stats() {
@@ -466,7 +469,7 @@ function help() {
       <li>Each box holds one <b>${esc(unit)}</b>.${akshara ? ' Tap a consonant, then a vowel sign. The vowel letters are behind the <b>' + esc(cfg.keyboard.altLabel) + '</b> key.' : ''}</li>
       <li>Press <b>Enter</b> to check your guess. The boxes change colour:</li>
     </ul>
-    <div class="help-examples">${rows.map(([cls, text, desc]) => `<div class="help-example"><div class="tile ${cls}" style="font-family:${cfg.font}">${esc(text)}</div><span>${desc}</span></div>`).join('')}</div>
+    <div class="help-examples">${rows.map(([cls, text, desc]) => `<div class="help-example"><div class="tile ${cls}" style='font-family:${cfg.font}'>${esc(text)}</div><span>${desc}</span></div>`).join('')}</div>
     <p>Win a level to go to the next one. Words get longer as you go. 💡 shows one box; you earn a new hint every 3 wins.</p>
     <p class="muted">📅 gives one bonus word a day, the same for everyone.</p>`);
 }

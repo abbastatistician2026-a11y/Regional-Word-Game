@@ -5,6 +5,14 @@ import { createSync } from './sync.js';
 import { $, toast, onStoreChange } from './ui.js';
 
 let sync = null;
+let cloudAdapter = null;
+
+/** Save a feedback entry in the cloud, if cloud is set up. Returns true if sent. */
+export async function submitFeedbackToCloud(entry) {
+  if (!cloudAdapter || !cloudAdapter.submitFeedback) return false;
+  await cloudAdapter.submitFeedback(entry);
+  return true;
+}
 
 export async function initCloud({ onRemoteChange }) {
   // Automated tests can supply a fake cloud here; real players always use Firebase.
@@ -24,6 +32,7 @@ export async function initCloud({ onRemoteChange }) {
     return;
   }
 
+  cloudAdapter = adapter;
   const wrapped = {
     ...adapter,
     onUser(cb) {

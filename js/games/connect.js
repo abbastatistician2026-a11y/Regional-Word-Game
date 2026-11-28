@@ -1,7 +1,7 @@
 // Game 3: Word Connect. Join letters on the wheel to fill the crossword.
 import { makeConnect } from '../puzzles.js';
 import { BADGES, shuffle } from '../engine.js';
-import { $, toast, statCells, showHelp, showStats, showResult, showList, gameUrl, levelProgress, esc } from '../ui.js';
+import { $, toast, statCells, showHelp, showStats, showResult, showList, gameUrl, levelProgress, esc, wordRow } from '../ui.js';
 
 const BONUS_PER_HINT = 3;
 
@@ -209,11 +209,10 @@ function bind() {
     if (!C) return;
     const list = P.bonus.length
       ? P.bonus.map((wd) => {
-        const e = puzzle.bonus.find((b) => b.word === wd);
-        return `<span class="chip found">${esc(wd)}${e && e.gloss ? ` <small>${esc(e.gloss)}</small>` : ''}</span>`;
+        return wordRow(C.learn.info(wd));
       }).join('')
       : '<p class="muted">None yet.</p>';
-    showList('Bonus words', `<p class="muted">Extra real words you can make from the wheel. Every ${BONUS_PER_HINT} bonus words give you a 💡 hint. ${puzzle.bonus.length - P.bonus.length} still hidden in this level.</p><div class="word-chips" style="font-family:${C.cfg.font}" dir="${C.cfg.dir}">${list}</div>`);
+    showList('Bonus words', `<p class="muted">Extra real words you can make from the wheel. Every ${BONUS_PER_HINT} bonus words give you a 💡 hint. ${puzzle.bonus.length - P.bonus.length} still hidden in this level.</p><div class="learn-list">${list}</div>`);
   });
 }
 
@@ -232,7 +231,8 @@ function submit(units) {
     if (P.bonus.includes(word)) return toast('Bonus word already found');
     P.bonus.push(word);
     P.bonusTotal++;
-    let msg = `⭐ Bonus word: ${word}${bonus.gloss ? ` · ${bonus.gloss}` : ''}`;
+    C.learn.add([word]);
+    let msg = `⭐ Bonus word: ${C.learn.label(word)}`;
     if (P.bonusTotal % BONUS_PER_HINT === 0) {
       P.hints++;
       msg += '  💡 +1';
@@ -253,7 +253,8 @@ function markFound(w) {
   P.found.push(w.word);
   P.save();
   renderCross(w.word);
-  if (w.gloss) toast(`${w.word} · ${w.gloss}`, 1200);
+  C.learn.add([w.word]);
+  toast(C.learn.label(w.word), 1600);
   if (P.found.length === puzzle.words.length) complete();
 }
 
@@ -289,6 +290,7 @@ function useHint() {
 
 function complete() {
   const level = P.level;
+  const words = puzzle.words.map((w) => w.word);
   P.completed++;
   P.level++;
   P.hints++;
@@ -304,8 +306,9 @@ function complete() {
     showResult({
       title: 'Level complete!',
       notes,
+      words: words.map((w) => C.learn.info(w)),
       stats: [[P.level, 'Next level'], [P.completed, 'Completed'], [bonusFound, 'Bonus words']],
-      shareText: () => `Word Connect (${C.cfg.name}) · Level ${level} ✅${bonusFound ? ` +${bonusFound} bonus` : ''}\n${gameUrl(C.cfg.id)}`,
+      shareText: () => `Word Games India · Word Connect (${C.cfg.name}) · Level ${level} ✅${bonusFound ? ` +${bonusFound} bonus` : ''}\n${gameUrl(C.cfg.id)}`,
       nextLabel: `Level ${P.level} ▶`,
       onNext: load,
     });

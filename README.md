@@ -1,7 +1,29 @@
-# Word Games – English, Kannada, Tamil, Urdu
+# Word Games India
 
-Three free word games with unlimited levels: **Guess the Word**, **Word Search** and **Word Connect**. The menus are in English; only the puzzle words are in the chosen language (English, Kannada, Tamil or Urdu).
+*A product of **StatsTech**.*
+
+Three free word games with unlimited levels: **Guess the Word**, **Word Search** and **Word Connect**. The menus are in English; only the puzzle words are in the chosen language: **Hindi, Kannada, Tamil, Urdu or English**.
 It is one static page (HTML, CSS, JavaScript) with no server, no database and no login, so it runs on GitHub Pages for free and works offline.
+
+## Learn while you play
+
+- **Meaning:** every word in Hindi, Kannada, Tamil and Urdu has an English meaning, shown when the player finds or solves it.
+- **Pronunciation guide:** Hindi, Kannada and Tamil words get an easy Latin-letter spelling (पानी *paanee*, ಪುಸ್ತಕ *pustaka*, பொங்கல் *pongal*). It's generated automatically by `js/learn.js` and follows each language's rules, such as Hindi dropping the final "a" (घर *ghar*) and Tamil softening letters (வீடு *veedu*). It's a guide for learners, not formal transliteration. Urdu has no guide, because written Urdu leaves out most vowels.
+- **Hear it:** 🔊 buttons speak the word using the phone's own text-to-speech voice, so no audio files are downloaded. If a phone has no voice for a language, the game explains how to add one.
+- **My Word Book:** every word a player meets is saved, with its meaning, pronunciation and a speak button, and can be searched. It syncs with cloud save.
+
+## Ratings and feedback
+
+After a player finishes 5 puzzles (in any games), the next result screen is followed by a short rating request: 1–5 stars, quick tags that change with the rating, and an optional comment. "Not now" asks once more 20 puzzles later. Players who give 4–5 stars are offered a button to share the game.
+
+Where feedback goes is set in `js/app-config.js`:
+- **If Firebase is set up:** it's saved to the `feedback` collection in Firestore. Read it in the Firebase console. The rules in `firestore.rules` let anyone add feedback in a fixed shape but not read it.
+- **Otherwise, if `feedbackEmail` is set:** the player's email app opens with the feedback filled in.
+- **Otherwise:** it is kept only on the player's phone.
+
+## Size
+
+The whole app (all five languages and three games) is about **97 KB** compressed, with no images except three small app icons. Fonts come from the phone, icons are inline SVG, and audio uses the phone's voice. After the first visit it works offline.
 
 ## Games
 
@@ -68,6 +90,7 @@ The free Spark plan allows 50,000 reads and 20,000 writes a day. Each player usu
 | Language | One box holds | Keyboard |
 |---|---|---|
 | English | one letter | QWERTY |
+| Hindi | one akshara, including conjuncts (दो · स्त) and nukta letters (ड़, ज़) | vowel signs on top, consonants below, `अ आ` switches to vowels |
 | Kannada | one akshara, including conjuncts (ಪು · ಸ್ತ · ಕ) | vowel signs on top, consonants below, `ಅ ಆ` switches to vowels |
 | Tamil | one letter as written; pulli letters are separate (அ · ம் · மா) | same layout, `அ ஆ` switches to vowels |
 | Urdu | one letter (ک · ت · ا · ب); ھ counts as a letter | right-to-left alphabet |
@@ -78,7 +101,7 @@ In Word Connect, English, Tamil and Urdu usually get real crosswords. Kannada ak
 
 ## ⚠️ Before launch: review the word lists
 
-The word lists in `js/lang/*.js` are **drafts** (about 630 English words and about 350 in each other language). A fluent reader must check every word for spelling, common usage and suitability. Each word has an English gloss after `|` to make review faster.
+The word lists in `js/lang/*.js` are **drafts** (about 630 English words, 370 Hindi, and about 350 in each other language). A fluent reader must check every word for spelling, common usage and suitability. Each word has an English gloss after `|` to make review faster.
 
 ```bash
 node tools/check-words.mjs --list

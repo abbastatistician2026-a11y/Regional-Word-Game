@@ -5,6 +5,7 @@ export default {
   name: 'Urdu',
   nativeName: 'اردو',
   title: 'لفظوں کا کھیل',
+  speech: 'ur-PK',
   dir: 'rtl',
   unitName: 'letter',
   useNear: false,

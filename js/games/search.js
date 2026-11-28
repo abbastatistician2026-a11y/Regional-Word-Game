@@ -61,8 +61,11 @@ function renderWords() {
   box.dir = C.cfg.dir;
   box.innerHTML = puzzle.words.map((w) => {
     const found = P.found.includes(w.word);
-    const gloss = found && w.gloss ? ` <small>${esc(w.gloss)}</small>` : '';
-    return `<span class="chip${found ? ' found' : ''}">${esc(w.word)}${gloss}</span>`;
+    if (!found) return `<span class="chip">${esc(w.word)}</span>`;
+    // Found words can be tapped to hear them, and show pronunciation and meaning.
+    const info = C.learn.info(w.word);
+    const extra = [info.roman, w.gloss].filter(Boolean).map(esc).join(' · ');
+    return `<button class="chip found" data-say="${esc(w.word)}" data-lang="${C.cfg.id}">${esc(w.word)}${extra ? ` <small>${extra}</small>` : ''} 🔊</button>`;
   }).join('');
 }
 
@@ -180,7 +183,8 @@ function check(start, end) {
   P.found.push(word.word);
   P.save();
   renderWords();
-  toast(word.gloss ? `${word.word} · ${word.gloss}` : word.word, 1200);
+  C.learn.add([word.word]);
+  toast(C.learn.label(word.word), 1600);
   if (P.found.length === puzzle.words.length) complete();
 }
 
@@ -203,6 +207,7 @@ function useHint() {
 function complete() {
   const level = P.level;
   const count = puzzle.words.length;
+  const words = puzzle.words.map((w) => w.word);
   P.completed++;
   P.level++;
   P.hints++;
@@ -215,8 +220,9 @@ function complete() {
     showResult({
       title: 'All words found!',
       notes,
+      words: words.map((w) => C.learn.info(w)),
       stats: [[P.level, 'Next level'], [P.completed, 'Completed'], [P.hints, 'Hints']],
-      shareText: () => `Word Search (${C.cfg.name}) · Level ${level} ✅ ${count} words found\n${gameUrl(C.cfg.id)}`,
+      shareText: () => `Word Games India · Word Search (${C.cfg.name}) · Level ${level} ✅ ${count} words found\n${gameUrl(C.cfg.id)}`,
       nextLabel: `Level ${P.level} ▶`,
       onNext: load,
     });

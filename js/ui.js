@@ -40,6 +40,14 @@ export function toast(msg, ms = 1800) {
 
 export const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
+/** One word with its pronunciation guide, meaning and a speak button. */
+export function wordRow(e) {
+  const roman = e.roman ? `<span class="r">${esc(e.roman)}</span>` : '';
+  const gloss = e.gloss ? `<div class="g">${esc(e.gloss)}</div>` : '';
+  const say = `<button class="say-btn small" data-say="${esc(e.word)}" data-lang="${e.lang}" aria-label="Hear ${esc(e.word)}"><svg><use href="#i-speaker"/></svg></button>`;
+  return `<div class="learn-row"><div><span class="w" style='font-family:${e.font}' dir="${e.dir}">${esc(e.word)}</span>${roman}</div>${gloss}${say}</div>`;
+}
+
 export function statCells(items) {
   return `<div class="stat-row">${items.map(([v, l]) => `<div><b>${v}</b><span>${esc(l)}</span></div>`).join('')}</div>`;
 }
@@ -76,6 +84,16 @@ export function showResult(opts) {
   ans.dir = opts.answerDir || 'ltr';
   ans.style.fontFamily = opts.answerFont || '';
   $('result-gloss').textContent = opts.gloss ? `“${opts.gloss}”` : '';
+  $('result-roman').textContent = opts.roman || '';
+  const say = $('result-say');
+  say.hidden = !opts.say;
+  if (opts.say) {
+    say.dataset.say = opts.answer;
+    say.dataset.lang = opts.say;
+  }
+  const list = $('result-words');
+  list.hidden = !(opts.words && opts.words.length);
+  list.innerHTML = opts.words ? opts.words.map(wordRow).join('') : '';
   const badge = $('result-badge');
   badge.hidden = !(opts.notes && opts.notes.length);
   badge.textContent = (opts.notes || []).join('\n');

@@ -4,6 +4,7 @@ const w = (s) => s.trim().split(/\s+/);
 export default {
   id: 'en',
   name: 'English',
+  speech: 'en-IN',
   dir: 'ltr',
   unitName: 'letter',
   useNear: false,

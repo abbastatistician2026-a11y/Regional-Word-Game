@@ -5,16 +5,20 @@ import {
 } from './streaks.js';
 import { drawCard, canvasToBlob } from './card.js';
 import { initCloud } from './cloud-ui.js';
-import { $, store, toast, statCells, showStats, showHelp, bindResultDialog } from './ui.js';
+import { romanize, speak, addToWordBook, wordBookKey } from './learn.js';
+import { shouldAskFeedback, openFeedback } from './feedback.js';
+import APP from './app-config.js';
+import { $, store, toast, statCells, showStats, showHelp, bindResultDialog, wordRow } from './ui.js';
 import en from './lang/en.js';
 import kn from './lang/kn.js';
 import ta from './lang/ta.js';
 import ur from './lang/ur.js';
+import hi from './lang/hi.js';
 import guess from './games/guess.js';
 import search from './games/search.js';
 import connect from './games/connect.js';
 
-const LANGS = { en, kn, ta, ur };
+const LANGS = { en, hi, kn, ta, ur };
 const GAMES = { guess, search, connect };
 
 const settings = store.get('rwg:settings', {});
@@ -25,6 +29,55 @@ const saveStreaks = () => store.set('rwg:streaks', streaks);
 let active = null; // current game module
 
 const saveSettings = () => store.set('rwg:settings', settings);
+const BRAND_HTML = document.getElementById('title').innerHTML;
+let feedbackDue = false;
+
+// ---------- learning ----------
+function learnHelpers() {
+  const { cfg, script, byWord } = lang;
+  const info = (word) => {
+    const e = byWord.get(word);
+    return { word, gloss: e ? e.gloss : '', roman: romanize(word, cfg, script), lang: cfg.id, font: cfg.font, dir: cfg.dir };
+  };
+  return {
+    info,
+    label: (word) => {
+      const i = info(word);
+      return [i.word, i.roman, i.gloss].filter(Boolean).join(' · ');
+    },
+    add: (words) => addToWordBook(store, cfg.id, words),
+  };
+}
+
+function sayWord(text, langId) {
+  const cfg = LANGS[langId];
+  if (!cfg) return;
+  if (!speak(text, cfg)) {
+    toast(`To hear ${cfg.name} words, add a ${cfg.name} voice in your phone's text-to-speech settings (Settings → Accessibility → Text-to-speech).`, 4500);
+  }
+}
+
+function openWordBook() {
+  if (!lang) return;
+  const { cfg } = lang;
+  const words = store.get(wordBookKey(cfg.id), []);
+  const help = learnHelpers();
+  const rows = words.map((w) => help.info(w));
+  $('words-sub').textContent = words.length
+    ? `${words.length} ${cfg.name} word${words.length === 1 ? '' : 's'} you have met. Tap 🔊 to hear one.`
+    : `Words you find in ${cfg.name} will appear here with their meaning and pronunciation.`;
+  const filter = $('words-filter');
+  filter.value = '';
+  filter.hidden = !words.length;
+  const render = () => {
+    const q = filter.value.trim().toLowerCase();
+    const shown = q ? rows.filter((r) => r.word.toLowerCase().includes(q) || r.gloss.toLowerCase().includes(q) || r.roman.includes(q)) : rows;
+    $('words-list').innerHTML = shown.slice(0, 400).map(wordRow).join('') || (q ? '<p class="muted center">No match.</p>' : '');
+  };
+  filter.oninput = render;
+  render();
+  $('dlg-words').showModal();
+}
 
 function init() {
   const urlLang = new URLSearchParams(location.search).get('lang');
@@ -118,7 +171,8 @@ function setLanguage(id) {
 function loadLanguage(id) {
   const cfg = LANGS[id];
   const script = createScript(cfg.script);
-  lang = { cfg, script, entries: buildWordList(cfg, script) };
+  const entries = buildWordList(cfg, script);
+  lang = { cfg, script, entries, byWord: new Map(entries.map((e) => [e.word, e])) };
   document.querySelectorAll('[data-lang]').forEach((b) => b.classList.toggle('active', b.dataset.lang === id));
 }
 
@@ -136,7 +190,7 @@ function showHome() {
   if (active) active.unmount();
   active = null;
   showView('home');
-  $('title').textContent = 'Word Games';
+  $('title').innerHTML = BRAND_HTML;
   $('btn-back').hidden = true;
   $('btn-daily').hidden = true;
   renderHome();
@@ -147,6 +201,10 @@ function renderHome() {
   for (const g of Object.values(GAMES)) {
     $(`card-level-${g.id}`).textContent = lang ? `${lang.cfg.name} · Level ${g.levelOf(lang.cfg.id)}` : '';
   }
+  const count = lang ? store.get(wordBookKey(lang.cfg.id), []).length : 0;
+  $('wordbook-count').textContent = count
+    ? `${count} ${lang.cfg.name} word${count === 1 ? '' : 's'} with meaning and pronunciation`
+    : 'Words you meet, with meaning and pronunciation';
 }
 
 function mountGame(id) {
@@ -155,7 +213,7 @@ function mountGame(id) {
   showView(id);
   $('title').textContent = active.name;
   $('btn-back').hidden = false;
-  active.mount({ ...lang, settings, recordPlay: (game) => playedToday(game) });
+  active.mount({ ...lang, settings, recordPlay: (game) => playedToday(game), learn: learnHelpers() });
   if (!settings.seen[id]) {
     settings.seen[id] = true;
     saveSettings();
@@ -192,6 +250,18 @@ function bind() {
     if (d.id === 'dlg-lang') d.addEventListener('cancel', (e) => { if (!lang) e.preventDefault(); });
   });
   $('home-streak').addEventListener('click', openStreak);
+  $('btn-wordbook').addEventListener('click', openWordBook);
+  // Any element with data-say speaks its word (result screens, word lists, found words).
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-say]');
+    if (b) sayWord(b.dataset.say, b.dataset.lang);
+  });
+  // Ask for feedback once a result screen is closed, never in the middle of a puzzle.
+  $('dlg-result').addEventListener('close', () => {
+    if (!feedbackDue) return;
+    feedbackDue = false;
+    setTimeout(() => openFeedback(settings, saveSettings, { language: lang ? lang.cfg.name : '' }), 350);
+  });
   $('btn-result-streak').addEventListener('click', openStreak);
   let nameTimer = null;
   $('st-name').addEventListener('input', (e) => {
@@ -236,6 +306,9 @@ function checkStreaksOnOpen() {
 
 /** Called by a game when a puzzle is finished. Returns lines for the result screen. */
 function playedToday(game) {
+  settings.finished = (settings.finished || 0) + 1;
+  saveSettings();
+  if (shouldAskFeedback(settings)) feedbackDue = true;
   const events = recordPlay(streaks, game, localDateKey());
   saveStreaks();
   const notes = [];
@@ -313,7 +386,7 @@ function renderCard() {
 }
 
 function cardFileName() {
-  return `word-games-streak-${overallStreak(streaks, localDateKey())}-days.png`;
+  return `word-games-india-streak-${overallStreak(streaks, localDateKey())}-days.png`;
 }
 
 async function downloadCard() {
@@ -335,7 +408,7 @@ async function shareCard() {
   const blob = await canvasToBlob(cardCanvas);
   const file = new File([blob], cardFileName(), { type: 'image/png' });
   const n = overallStreak(streaks, localDateKey());
-  const text = `🔥 I'm on a ${n}-day streak in Word Games! Can you beat it? ${location.origin}${location.pathname}`;
+  const text = `🔥 I'm on a ${n}-day streak in ${APP.name}! Can you beat it? ${location.origin}${location.pathname}`;
   if (navigator.canShare && navigator.canShare({ files: [file] })) {
     try {
       await navigator.share({ files: [file], text });
@@ -350,13 +423,15 @@ async function shareCard() {
 
 function homeHelp() {
   showHelp('Word Games', `
-    <p>Three word games, with the puzzle words in the language you choose: English, Kannada, Tamil or Urdu.</p>
+    <p>Three word games, with the puzzle words in the language you choose: Hindi, Kannada, Tamil, Urdu or English.</p>
     <ul class="help-list">
       <li><b>Guess the Word</b>: find a hidden word in a few tries using colour clues.</li>
       <li><b>Word Search</b>: drag across a grid to find the listed words.</li>
       <li><b>Word Connect</b>: slide across a letter wheel to fill a crossword.</li>
     </ul>
-    <p>Every game has unlimited levels, and your progress is saved on this device.</p>`);
+    <p><b>Learning a language?</b> Every word you find shows its meaning and an easy pronunciation guide. Tap 🔊 to hear it, and open <b>My Word Book</b> on the home screen to practise all the words you have met.</p>
+    <p>Every game has unlimited levels, and your progress is saved on this device.</p>
+    <p class="muted">${APP.name} is made by ${APP.company}.</p>`);
 }
 
 function homeStats() {

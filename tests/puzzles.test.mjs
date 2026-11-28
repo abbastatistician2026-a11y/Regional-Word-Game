@@ -6,8 +6,9 @@ import en from '../js/lang/en.js';
 import kn from '../js/lang/kn.js';
 import ta from '../js/lang/ta.js';
 import ur from '../js/lang/ur.js';
+import hi from '../js/lang/hi.js';
 
-const langs = [en, kn, ta, ur].map((cfg) => {
+const langs = [en, hi, kn, ta, ur].map((cfg) => {
   const s = createScript(cfg.script);
   return { cfg, entries: buildWordList(cfg, s) };
 });

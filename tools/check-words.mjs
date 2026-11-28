@@ -6,9 +6,10 @@ import kn from '../js/lang/kn.js';
 import ta from '../js/lang/ta.js';
 import ur from '../js/lang/ur.js';
 import en from '../js/lang/en.js';
+import hi from '../js/lang/hi.js';
 
 let problems = 0;
-for (const cfg of [en, kn, ta, ur]) {
+for (const cfg of [en, hi, kn, ta, ur]) {
   const script = createScript(cfg.script);
   const seen = new Map();
   for (const [catId, cat] of Object.entries(cfg.categories)) {

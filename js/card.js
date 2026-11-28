@@ -51,7 +51,7 @@ export function drawCard(canvas, data) {
   ctx.globalAlpha = 1;
 
   // Header: coloured tiles + app name
-  const tiles = ['#538d4e', '#b59f3b', '#3f7fd1', '#787c7e'];
+  const tiles = ['#ffffff', '#ffd166', '#ffffff', '#7bd389'];
   tiles.forEach((c, k) => {
     ctx.fillStyle = c;
     rr(ctx, W / 2 - 130 + k * 66, 70, 56, 56, 10);
@@ -59,7 +59,7 @@ export function drawCard(canvas, data) {
   });
   ctx.fillStyle = 'rgba(255,255,255,0.85)';
   ctx.font = `700 38px ${FONT}`;
-  ctx.fillText('W O R D   G A M E S', W / 2, 185);
+  ctx.fillText('W O R D   G A M E S   I N D I A', W / 2, 185);
 
   // Name
   const name = (data.name || '').trim();
@@ -122,7 +122,7 @@ export function drawCard(canvas, data) {
   // Footer
   ctx.font = `500 28px ${FONT}`;
   ctx.fillStyle = 'rgba(255,255,255,0.7)';
-  ctx.fillText(`${data.date}  ·  Play free: ${data.site}`, W / 2, 1300);
+  ctx.fillText(`${data.date}  ·  Play free: ${data.site}  ·  by StatsTech`, W / 2, 1300);
   return canvas;
 }
 

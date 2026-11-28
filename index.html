@@ -3,8 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Word Games – English, Kannada, Tamil, Urdu</title>
-  <meta name="description" content="Free word games in English, Kannada, Tamil and Urdu: Guess the Word, Word Search and Word Connect. No sign-up, works offline.">
+  <title>Word Games India – Hindi, Kannada, Tamil, Urdu, English</title>
+  <meta name="description" content="Word Games India by StatsTech: free word puzzles in Hindi, Kannada, Tamil, Urdu and English. Learn meanings and pronunciation as you play. Works offline.">
+  <meta name="author" content="StatsTech">
   <meta name="theme-color" content="#121213">
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
@@ -12,17 +13,31 @@
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
+  <!-- Icons: one small inline sprite instead of image files -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9.3 9.3a2.8 2.8 0 1 1 3.9 2.6c-.8.4-1.2 1-1.2 1.8v.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="17.2" r="1.2" fill="currentColor"/></symbol>
+      <symbol id="i-stats" viewBox="0 0 24 24"><path d="M5 20V11M12 20V4M19 20v-6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></symbol>
+      <symbol id="i-settings" viewBox="0 0 24 24"><path d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M19.4 13.5a7.7 7.7 0 0 0 0-3l2-1.6-2-3.4-2.4 1a7.6 7.6 0 0 0-2.6-1.5L14 2.5h-4l-.4 2.5A7.6 7.6 0 0 0 7 6.5l-2.4-1-2 3.4 2 1.6a7.7 7.7 0 0 0 0 3l-2 1.6 2 3.4 2.4-1a7.6 7.6 0 0 0 2.6 1.5l.4 2.5h4l.4-2.5a7.6 7.6 0 0 0 2.6-1.5l2.4 1 2-3.4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+      <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3.5 10h17M8 3v4M16 3v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><rect x="7" y="13" width="4" height="4" rx="1" fill="currentColor"/></symbol>
+      <symbol id="i-levels" viewBox="0 0 24 24"><rect x="3" y="3" width="7.5" height="7.5" rx="1.8" fill="currentColor"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.8" fill="none" stroke="currentColor" stroke-width="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.8" fill="none" stroke="currentColor" stroke-width="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.8" fill="currentColor"/></symbol>
+      <symbol id="i-speaker" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+      <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M4 20.5A2.5 2.5 0 0 1 6.5 18H20v3H6.5A2.5 2.5 0 0 1 4 20.5zM9 7.5h7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+      <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 2.8l2.8 5.8 6.3.9-4.6 4.4 1.1 6.3L12 17.2l-5.6 3 1.1-6.3-4.6-4.4 6.3-.9z"/></symbol>
+    </defs>
+  </svg>
   <div id="app">
     <header class="topbar">
       <div class="side">
-        <button class="icon-btn" id="btn-back" aria-label="Back to games" hidden>←</button>
-        <button class="icon-btn" id="btn-help" aria-label="How to play">?</button>
+        <button class="icon-btn" id="btn-back" aria-label="Back to games" hidden><svg><use href="#i-back"/></svg></button>
+        <button class="icon-btn" id="btn-help" aria-label="How to play"><svg><use href="#i-help"/></svg></button>
       </div>
-      <h1 id="title">Word Games</h1>
+      <h1 id="title"><span class="brand"><img src="icons/logo.svg" alt="" width="26" height="26">Word Games <em>India</em></span></h1>
       <div class="side">
-        <button class="icon-btn" id="btn-daily" aria-label="Daily bonus word" hidden>📅</button>
-        <button class="icon-btn" id="btn-stats" aria-label="Statistics">📊</button>
-        <button class="icon-btn" id="btn-settings" aria-label="Settings">⚙️</button>
+        <button class="icon-btn" id="btn-daily" aria-label="Daily bonus word" hidden><svg><use href="#i-calendar"/></svg></button>
+        <button class="icon-btn" id="btn-stats" aria-label="Statistics"><svg><use href="#i-stats"/></svg></button>
+        <button class="icon-btn" id="btn-settings" aria-label="Settings"><svg><use href="#i-settings"/></svg></button>
       </div>
     </header>
 
@@ -40,24 +55,26 @@
       </div>
       <div class="cards">
         <button class="card" data-game="guess">
-          <span class="card-icon">🟩🟨⬛</span>
+          <svg class="card-art" viewBox="0 0 64 64" aria-hidden="true"><rect x="4" y="8" width="16" height="16" rx="3" fill="#538d4e"/><rect x="24" y="8" width="16" height="16" rx="3" fill="#c9b458"/><rect x="44" y="8" width="16" height="16" rx="3" fill="#787c7e"/><rect x="4" y="28" width="16" height="16" rx="3" fill="#538d4e"/><rect x="24" y="28" width="16" height="16" rx="3" fill="#538d4e"/><rect x="44" y="28" width="16" height="16" rx="3" fill="#3f7fd1"/><rect x="4" y="48" width="16" height="12" rx="3" fill="none" stroke="#a0a4a8" stroke-width="2"/><rect x="24" y="48" width="16" height="12" rx="3" fill="none" stroke="#a0a4a8" stroke-width="2"/><rect x="44" y="48" width="16" height="12" rx="3" fill="none" stroke="#a0a4a8" stroke-width="2"/></svg>
           <span class="card-name">Guess the Word</span>
           <span class="card-desc">Find the hidden word in a few tries, with colour clues.</span>
           <span class="card-level" id="card-level-guess"></span>
         </button>
         <button class="card" data-game="search">
-          <span class="card-icon">🔍</span>
+          <svg class="card-art" viewBox="0 0 64 64" aria-hidden="true"><rect x="4" y="4" width="56" height="56" rx="8" fill="none" stroke="#a0a4a8" stroke-width="2"/><g fill="#a0a4a8"><circle cx="16" cy="16" r="3"/><circle cx="32" cy="16" r="3"/><circle cx="48" cy="16" r="3"/><circle cx="16" cy="32" r="3"/><circle cx="48" cy="32" r="3"/><circle cx="16" cy="48" r="3"/><circle cx="32" cy="48" r="3"/></g><path d="M16 32h32" stroke="#e9c46a" stroke-width="11" stroke-linecap="round" opacity=".9"/><path d="M32 16l16 32" stroke="#8ecae6" stroke-width="11" stroke-linecap="round" opacity=".85"/><g fill="#1a1a1b"><circle cx="16" cy="32" r="3"/><circle cx="32" cy="32" r="3"/><circle cx="48" cy="32" r="3"/></g></svg>
           <span class="card-name">Word Search</span>
           <span class="card-desc">Drag across the grid to find every hidden word.</span>
           <span class="card-level" id="card-level-search"></span>
         </button>
         <button class="card" data-game="connect">
-          <span class="card-icon">⭕</span>
+          <svg class="card-art" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="28" fill="#d3d6da" opacity=".55"/><path d="M32 13L49 42 15 42" fill="none" stroke="#3f7fd1" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="32" cy="13" r="8" fill="#3f7fd1"/><circle cx="49" cy="42" r="8" fill="#3f7fd1"/><circle cx="15" cy="42" r="8" fill="#fff" stroke="#a0a4a8" stroke-width="1.5"/></svg>
           <span class="card-name">Word Connect</span>
           <span class="card-desc">Join letters on the wheel to fill the crossword.</span>
           <span class="card-level" id="card-level-connect"></span>
         </button>
       </div>
+      <button class="wordbook-btn" id="btn-wordbook"><svg><use href="#i-book"/></svg><span><b>My Word Book</b><small id="wordbook-count">Words you meet, with meaning and pronunciation</small></span></button>
+      <footer class="home-footer">© <span id="year">2026</span> StatsTech · <a href="about.html">About</a> · <a href="privacy.html">Privacy</a></footer>
     </section>
 
     <!-- Guess the Word -->
@@ -123,8 +140,13 @@
   <dialog id="dlg-result">
     <button class="close" data-close aria-label="Close">✕</button>
     <h2 id="result-title">Well done!</h2>
-    <p class="answer" id="result-answer"></p>
+    <div class="answer-row">
+      <p class="answer" id="result-answer"></p>
+      <button class="say-btn" id="result-say" aria-label="Hear pronunciation" hidden><svg><use href="#i-speaker"/></svg></button>
+    </div>
+    <p class="roman" id="result-roman"></p>
     <p class="muted" id="result-gloss"></p>
+    <div class="learn-list" id="result-words" hidden></div>
     <p class="badge-earned" id="result-badge" hidden></p>
     <div class="stat-row" id="result-stats"></div>
     <div class="share-row">
@@ -174,6 +196,36 @@
     </div>
   </dialog>
 
+  <dialog id="dlg-words">
+    <button class="close" data-close aria-label="Close">✕</button>
+    <h2>My Word Book</h2>
+    <p class="muted center" id="words-sub"></p>
+    <input class="search-input" id="words-filter" type="search" placeholder="Search words or meanings" autocomplete="off">
+    <div class="learn-list" id="words-list"></div>
+  </dialog>
+
+  <dialog id="dlg-feedback">
+    <button class="close" data-close aria-label="Close">✕</button>
+    <div id="fb-ask">
+      <h2>Enjoying Word Games India?</h2>
+      <p class="muted center">You have finished <b id="fb-count">5</b> puzzles. How would you rate the game?</p>
+      <div class="stars" id="fb-stars" role="radiogroup" aria-label="Rating"></div>
+      <div class="fb-more" id="fb-more" hidden>
+        <p class="fb-q" id="fb-q">What could be better?</p>
+        <div class="chips" id="fb-tags"></div>
+        <textarea id="fb-text" maxlength="1000" rows="3" placeholder="Tell us more (optional)"></textarea>
+        <button class="primary big" id="fb-send">Send feedback</button>
+      </div>
+      <button class="link-btn" id="fb-later">Not now</button>
+    </div>
+    <div id="fb-thanks" hidden>
+      <h2>Thank you! 🙏</h2>
+      <p class="center" id="fb-thanks-text">Your feedback helps us make the game better.</p>
+      <button class="primary big" id="fb-share" hidden>Share Word Games India with friends</button>
+      <button class="link-btn" data-close>Close</button>
+    </div>
+  </dialog>
+
   <dialog id="dlg-stats">
     <button class="close" data-close aria-label="Close">✕</button>
     <h2>Statistics</h2>
@@ -217,6 +269,7 @@
     <label class="setting"><span>High contrast colours</span><input type="checkbox" id="set-contrast"></label>
     <div class="setting"><span>Reset progress in this language</span><button id="btn-reset" class="danger">Reset</button></div>
     <p class="links"><a href="about.html">About</a> · <a href="privacy.html">Privacy</a> · <a href="contact.html">Contact</a></p>
+    <p class="muted center small">Word Games India · © 2026 StatsTech</p>
   </dialog>
 
   <script type="module" src="js/app.js"></script>

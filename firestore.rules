@@ -9,6 +9,16 @@ service cloud.firestore {
         && request.resource.data.data is map
         && request.resource.data.times is map;
     }
+    // Anyone may send feedback (most players are not signed in), but only in this shape.
+    // Nobody can read it from the app: read it in the Firebase console.
+    match /feedback/{id} {
+      allow create: if request.resource.data.keys().hasOnly(['rating', 'tags', 'comment', 'language', 'finished', 'app', 'createdAt'])
+        && request.resource.data.rating is int
+        && request.resource.data.rating >= 1 && request.resource.data.rating <= 5
+        && request.resource.data.comment is string && request.resource.data.comment.size() <= 1000
+        && request.resource.data.tags is list && request.resource.data.tags.size() <= 6
+        && request.resource.data.createdAt == request.time;
+    }
     // Everything else is closed.
     match /{document=**} {
       allow read, write: if false;

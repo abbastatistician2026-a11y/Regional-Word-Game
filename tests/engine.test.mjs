@@ -8,6 +8,7 @@ import kn from '../js/lang/kn.js';
 import ta from '../js/lang/ta.js';
 import ur from '../js/lang/ur.js';
 import en from '../js/lang/en.js';
+import hi from '../js/lang/hi.js';
 
 const K = createScript(kn.script);
 const T = createScript(ta.script);
@@ -89,9 +90,20 @@ test('share grid reverses rows for RTL', () => {
 });
 
 test('all languages build word lists', () => {
-  for (const [cfg, s] of [[kn, K], [ta, T], [ur, U], [en, createScript(en.script)]]) {
+  for (const [cfg, s] of [[kn, K], [ta, T], [ur, U], [en, createScript(en.script)], [hi, createScript(hi.script)]]) {
     const list = buildWordList(cfg, s);
     assert.ok(list.length > 300, cfg.id);
     for (const e of list) assert.ok(e.units.every((u) => s.isWellFormedUnit(u)), e.word);
   }
+});
+
+test('Hindi: conjuncts, nukta letters and optional nukta', () => {
+  const H = createScript(hi.script);
+  assert.deepEqual(H.segment('दोस्त'), ['दो', 'स्त']);
+  assert.deepEqual(H.segment('लड़की'), ['ल', 'ड़', 'की']);
+  assert.equal(H.normalize('\u095B'), 'ज\u093C', 'precomposed ज़ becomes ज + nukta');
+  assert.deepEqual(evaluate(['मे', 'ज'], ['मे', 'ज़'], H), [CORRECT, NEAR], 'ज for ज़ gets the near clue');
+  assert.equal(H.canAppend('ल', '़', 3), true);
+  assert.equal(H.canAppend('लड़', 'ी', 3), true, 'vowel sign after nukta');
+  assert.equal(H.canAppend('ला', '़', 3), false);
 });
