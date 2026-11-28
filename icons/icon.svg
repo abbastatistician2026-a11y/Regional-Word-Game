@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="96" fill="#121213"/>
+  <g font-family="Noto Sans Kannada, Noto Sans Tamil, Noto Naskh Arabic, sans-serif" font-weight="700" font-size="120" fill="#fff" text-anchor="middle">
+    <rect x="56" y="186" width="124" height="140" rx="14" fill="#538d4e"/>
+    <rect x="194" y="186" width="124" height="140" rx="14" fill="#b59f3b"/>
+    <rect x="332" y="186" width="124" height="140" rx="14" fill="#3f7fd1"/>
+    <text x="118" y="295">ಕ</text>
+    <text x="256" y="295">த</text>
+    <text x="394" y="295">ل</text>
+  </g>
+</svg>

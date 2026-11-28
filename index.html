@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Word Game – Kannada, Tamil, Urdu</title>
+  <meta name="description" content="A free word puzzle in Kannada, Tamil and Urdu. Guess the hidden word level after level. No sign-up, works offline.">
+  <meta name="theme-color" content="#121213">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="app">
+    <header class="topbar">
+      <div class="side">
+        <button class="icon-btn" id="btn-help" aria-label="How to play">?</button>
+        <button class="icon-btn" id="btn-daily" aria-label="Daily bonus word">📅</button>
+      </div>
+      <h1 id="title">Word Game</h1>
+      <div class="side">
+        <button class="icon-btn" id="btn-stats" aria-label="Statistics">📊</button>
+        <button class="icon-btn" id="btn-settings" aria-label="Settings">⚙️</button>
+      </div>
+    </header>
+
+    <div class="infobar">
+      <span id="level-label">Level 1</span>
+      <span id="category-label" class="category"></span>
+      <button id="btn-hint" class="hint-btn" aria-label="Use a hint">💡 <span id="hint-count">3</span></button>
+    </div>
+
+    <main id="board-wrap">
+      <div id="board" role="grid" aria-label="Guesses"></div>
+    </main>
+
+    <div id="toast" role="status" aria-live="polite"></div>
+    <div id="keyboard" aria-label="Keyboard"></div>
+  </div>
+
+  <!-- Language picker (first visit) -->
+  <dialog id="dlg-lang">
+    <h2>Choose your language</h2>
+    <p class="muted">You can change this later in settings.</p>
+    <div class="lang-buttons" id="lang-buttons"></div>
+  </dialog>
+
+  <!-- How to play -->
+  <dialog id="dlg-help">
+    <button class="close" data-close aria-label="Close">✕</button>
+    <h2>How to play</h2>
+    <p>Guess the hidden word. The category under the title gives you a clue.</p>
+    <ul class="help-list">
+      <li>Each box holds one <b id="help-unit">akshara</b>. Tap a consonant, then a vowel sign.</li>
+      <li>Press <b>Enter</b> to check your guess. The boxes change colour:</li>
+    </ul>
+    <div class="help-examples" id="help-examples"></div>
+    <p>Win a level to go to the next one. Words get longer as you go. Use 💡 to reveal one box; you earn a new hint every 3 wins.</p>
+    <p class="muted">📅 gives one bonus word a day, the same for everyone.</p>
+    <button class="primary" data-close>Play</button>
+  </dialog>
+
+  <!-- Result -->
+  <dialog id="dlg-result">
+    <button class="close" data-close aria-label="Close">✕</button>
+    <h2 id="result-title">Well done!</h2>
+    <p class="answer" id="result-answer"></p>
+    <p class="muted" id="result-gloss"></p>
+    <p class="badge-earned" id="result-badge" hidden></p>
+    <div class="stat-row" id="result-stats"></div>
+    <div class="share-row">
+      <button class="primary" id="btn-share">Share</button>
+      <button class="whatsapp" id="btn-whatsapp">WhatsApp</button>
+    </div>
+    <button class="primary big" id="btn-next">Next level ▶</button>
+    <p class="muted countdown" id="result-countdown" hidden></p>
+  </dialog>
+
+  <!-- Stats -->
+  <dialog id="dlg-stats">
+    <button class="close" data-close aria-label="Close">✕</button>
+    <h2>Statistics</h2>
+    <div class="stat-row" id="stats-numbers"></div>
+    <h3>Guess distribution</h3>
+    <div id="stats-dist"></div>
+    <h3>Badges</h3>
+    <div class="badges" id="stats-badges"></div>
+  </dialog>
+
+  <!-- Settings -->
+  <dialog id="dlg-settings">
+    <button class="close" data-close aria-label="Close">✕</button>
+    <h2>Settings</h2>
+    <div class="setting">
+      <span>Language</span>
+      <div class="lang-buttons small" id="settings-lang"></div>
+    </div>
+    <label class="setting"><span>Dark mode</span><input type="checkbox" id="set-dark"></label>
+    <label class="setting"><span>High contrast colours</span><input type="checkbox" id="set-contrast"></label>
+    <div class="setting"><span>Reset progress for this language</span><button id="btn-reset" class="danger">Reset</button></div>
+    <p class="links"><a href="about.html">About</a> · <a href="privacy.html">Privacy</a> · <a href="contact.html">Contact</a></p>
+  </dialog>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
