@@ -1,5 +1,9 @@
 // App shell: home screen, language choice, settings and switching between games.
-import { createScript, buildWordList } from './engine.js';
+import { createScript, buildWordList, localDateKey } from './engine.js';
+import {
+  normalizeStreaks, reconcile, recordPlay, overallStreak, gameStreak, recentDays, STREAK_BADGES,
+} from './streaks.js';
+import { drawCard, canvasToBlob } from './card.js';
 import { $, store, toast, statCells, showStats, showHelp, bindResultDialog } from './ui.js';
 import en from './lang/en.js';
 import kn from './lang/kn.js';
@@ -15,6 +19,8 @@ const GAMES = { guess, search, connect };
 const settings = store.get('rwg:settings', {});
 settings.seen = settings.seen || {};
 let lang = null; // { cfg, script, entries }
+let streaks = normalizeStreaks(store.get('rwg:streaks', null));
+const saveStreaks = () => store.set('rwg:streaks', streaks);
 let active = null; // current game module
 
 const saveSettings = () => store.set('rwg:settings', settings);
@@ -23,6 +29,7 @@ function init() {
   const urlLang = new URLSearchParams(location.search).get('lang');
   if (urlLang && LANGS[urlLang]) settings.lang = urlLang;
   applyTheme();
+  checkStreaksOnOpen();
   buildLangChips();
   bind();
   bindResultDialog();
@@ -116,6 +123,7 @@ function showHome() {
 }
 
 function renderHome() {
+  renderStreakBanner();
   for (const g of Object.values(GAMES)) {
     $(`card-level-${g.id}`).textContent = lang ? `${lang.cfg.name} · Level ${g.levelOf(lang.cfg.id)}` : '';
   }
@@ -127,7 +135,7 @@ function mountGame(id) {
   showView(id);
   $('title').textContent = active.name;
   $('btn-back').hidden = false;
-  active.mount({ ...lang, settings });
+  active.mount({ ...lang, settings, recordPlay: (game) => playedToday(game) });
   if (!settings.seen[id]) {
     settings.seen[id] = true;
     saveSettings();
@@ -163,6 +171,17 @@ function bind() {
     });
     if (d.id === 'dlg-lang') d.addEventListener('cancel', (e) => { if (!lang) e.preventDefault(); });
   });
+  $('home-streak').addEventListener('click', openStreak);
+  $('btn-result-streak').addEventListener('click', openStreak);
+  let nameTimer = null;
+  $('st-name').addEventListener('input', (e) => {
+    settings.name = e.target.value.slice(0, 24);
+    saveSettings();
+    clearTimeout(nameTimer);
+    nameTimer = setTimeout(renderCard, 200);
+  });
+  $('st-share').addEventListener('click', shareCard);
+  $('st-download').addEventListener('click', downloadCard);
   $('set-dark').addEventListener('change', (e) => {
     settings.dark = e.target.checked;
     saveSettings();
@@ -183,6 +202,130 @@ function bind() {
     else renderHome();
     toast('Progress reset');
   });
+}
+
+// ---------- streaks ----------
+function checkStreaksOnOpen() {
+  const events = reconcile(streaks, localDateKey());
+  saveStreaks();
+  for (const e of events) {
+    if (e.type === 'frozen') setTimeout(() => toast(`🧊 A streak freeze saved your ${e.saved}-day streak`, 3500), 600);
+    if (e.type === 'lost') setTimeout(() => toast(`Your ${e.length}-day streak ended. Play today to start a new one!`, 3500), 600);
+  }
+}
+
+/** Called by a game when a puzzle is finished. Returns lines for the result screen. */
+function playedToday(game) {
+  const events = recordPlay(streaks, game, localDateKey());
+  saveStreaks();
+  const notes = [];
+  for (const e of events) {
+    if (e.type === 'day') notes.push(e.current === 1 ? '🔥 Streak started: day 1' : `🔥 ${e.current}-day streak!`);
+    if (e.type === 'freeze') notes.push('🧊 You earned a streak freeze');
+    if (e.type === 'badge') notes.push(`🏆 ${e.days}-day streak badge!`);
+    if (e.type === 'frozen') notes.push(`🧊 A freeze saved your streak`);
+  }
+  return notes;
+}
+
+function renderStreakBanner() {
+  const today = localDateKey();
+  const n = overallStreak(streaks, today);
+  const playedToday = streaks.overall.last !== null && recentDays(streaks, today, 1)[0].state === 'played';
+  $('home-streak-num').textContent = n;
+  $('home-streak-sub').textContent = playedToday
+    ? 'Done for today. Come back tomorrow!'
+    : n ? 'Finish any puzzle today to keep it going' : 'Finish any puzzle today to start one';
+  $('home-streak').classList.toggle('done', playedToday);
+  $('home-freezes').textContent = `🧊 ${streaks.freezes}`;
+}
+
+function openStreak() {
+  const today = localDateKey();
+  const n = overallStreak(streaks, today);
+  $('st-current').textContent = n;
+  $('st-row').innerHTML = statCells([
+    [streaks.overall.best, 'Best streak'],
+    [`${'🧊'.repeat(streaks.freezes) || 0}`, 'Freezes'],
+    [streaks.badges.length, 'Badges'],
+  ]);
+  const names = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
+  $('st-week').innerHTML = recentDays(streaks, today, 7).map((d) => {
+    const wd = names[new Date(d.day * 86400000).getUTCDay()];
+    const icon = d.state === 'played' ? '🔥' : d.state === 'frozen' ? '🧊' : '·';
+    return `<div class="wday${d.today ? ' today' : ''}${d.state ? ` ${d.state}` : ''}"><span>${wd}</span><b>${icon}</b></div>`;
+  }).join('');
+  $('st-games').innerHTML = Object.values(GAMES).map((g) => {
+    const cur = gameStreak(streaks, g.id, today);
+    const best = (streaks.games[g.id] && streaks.games[g.id].best) || 0;
+    return `<div class="game-streak"><span>${g.name}</span><b>🔥 ${cur}</b><small>best ${best}</small></div>`;
+  }).join('') + `<div class="badges">${STREAK_BADGES.map((b) => `<span class="badge${streaks.badges.includes(b) ? ' got' : ''}">🏆 ${b}</span>`).join('')}</div>`;
+  $('st-name').value = settings.name || '';
+  renderCard();
+  $('dlg-streak').showModal();
+}
+
+const cardCanvas = document.createElement('canvas');
+
+function cardData() {
+  const today = localDateKey();
+  const site = (location.host + location.pathname).replace(/index\.html$/, '').replace(/\/$/, '');
+  return {
+    name: settings.name || '',
+    current: overallStreak(streaks, today),
+    best: streaks.overall.best,
+    freezes: streaks.freezes,
+    games: Object.values(GAMES).map((g) => ({
+      name: g.name,
+      streak: gameStreak(streaks, g.id, today),
+      level: lang ? g.levelOf(lang.cfg.id) : 1,
+    })),
+    badges: streaks.badges,
+    language: lang ? lang.cfg.name : '',
+    date: new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }),
+    site,
+  };
+}
+
+function renderCard() {
+  drawCard(cardCanvas, cardData());
+  $('st-card').src = cardCanvas.toDataURL('image/png');
+}
+
+function cardFileName() {
+  return `word-games-streak-${overallStreak(streaks, localDateKey())}-days.png`;
+}
+
+async function downloadCard() {
+  renderCard();
+  const blob = await canvasToBlob(cardCanvas);
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = cardFileName();
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+  toast('Image saved to your downloads');
+}
+
+async function shareCard() {
+  renderCard();
+  const blob = await canvasToBlob(cardCanvas);
+  const file = new File([blob], cardFileName(), { type: 'image/png' });
+  const n = overallStreak(streaks, localDateKey());
+  const text = `🔥 I'm on a ${n}-day streak in Word Games! Can you beat it? ${location.origin}${location.pathname}`;
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file], text });
+      return;
+    } catch (e) {
+      if (e && e.name === 'AbortError') return;
+    }
+  }
+  await downloadCard();
+  toast('Image saved. Attach it in WhatsApp or any chat.', 3000);
 }
 
 function homeHelp() {

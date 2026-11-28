@@ -69,7 +69,7 @@ export function showResult(opts) {
   $('result-gloss').textContent = opts.gloss ? `“${opts.gloss}”` : '';
   const badge = $('result-badge');
   badge.hidden = !(opts.notes && opts.notes.length);
-  badge.textContent = (opts.notes || []).join('  ');
+  badge.textContent = (opts.notes || []).join('\n');
   $('result-stats').outerHTML = statCells(opts.stats || []).replace('class="stat-row"', 'class="stat-row" id="result-stats"');
   $('btn-next').textContent = opts.nextLabel || 'Next level ▶';
   const cd = $('result-countdown');

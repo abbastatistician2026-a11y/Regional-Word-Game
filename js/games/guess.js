@@ -363,7 +363,7 @@ function useHint() {
 
 // ---------- results ----------
 function finish(won) {
-  const notes = [];
+  const notes = C.recordPlay('guess');
   if (game.mode === 'level') {
     const st = progress.stats;
     st.played++;

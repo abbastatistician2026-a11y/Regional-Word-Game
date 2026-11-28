@@ -207,7 +207,7 @@ function complete() {
   P.level++;
   P.hints++;
   P.found = [];
-  const notes = ['💡 +1 hint'];
+  const notes = [...C.recordPlay('search'), '💡 +1 hint'];
   for (const b of BADGES) if (P.completed === b) notes.push(`🏅 Badge: ${b} levels!`);
   P.save();
   setTimeout(() => {

@@ -11,6 +11,16 @@ It is one static page (HTML, CSS, JavaScript) with no server, no database and no
 
 All puzzles are generated from the word lists, so a new language works in every game without extra code. Each level's puzzle is generated from a fixed seed, so it is the same after a reload.
 
+## Streaks and the achievement card
+
+- **Daily streak**: days in a row on which the player finished at least one puzzle in any game and any language. It is shown on the home screen.
+- **Game streaks**: the same, counted separately for each game.
+- **Streak freezes** 🧊: if a day is missed, a freeze is used automatically and the daily streak survives. Players earn one for every 7 days in a row and can hold up to 2. Freezes only protect the daily streak, not the game streaks. They are free and can't be bought.
+- **Streak badges** 🏆 at 3, 7, 14, 30, 50, 100, 200 and 365 days.
+- **Achievement card**: a 1080×1350 image showing the player's name, streak, best streak, freezes, game streaks and levels, and badges. It can be shared directly through the phone's share sheet (WhatsApp, Instagram and so on) or downloaded. The name is stored only on the phone, and the image is drawn on the phone.
+
+The logic is in `js/streaks.js` (tested in `tests/streaks.test.mjs`); the image is drawn in `js/card.js`.
+
 ## Guess the Word features
 
 - Unlimited levels. Words don't repeat until the whole list has been played, and they get longer as levels rise.

@@ -28,6 +28,11 @@
 
     <!-- Home -->
     <section id="view-home" class="view">
+      <button class="streak-banner" id="home-streak" aria-label="Your streak">
+        <span class="flame">🔥</span>
+        <span class="streak-text"><b id="home-streak-num">0</b> day streak<small id="home-streak-sub">Finish any puzzle today to start one</small></span>
+        <span class="freeze-count" id="home-freezes" title="Streak freezes">🧊 0</span>
+      </button>
       <div class="home-lang">
         <span class="muted">Word language</span>
         <div class="chips" id="home-lang"></div>
@@ -125,7 +130,37 @@
       <button class="whatsapp" id="btn-whatsapp">WhatsApp</button>
     </div>
     <button class="primary big" id="btn-next">Next level ▶</button>
+    <button class="link-btn" id="btn-result-streak">🔥 Share my streak card</button>
     <p class="muted countdown" id="result-countdown" hidden></p>
+  </dialog>
+
+  <dialog id="dlg-streak">
+    <button class="close" data-close aria-label="Close">✕</button>
+    <div class="streak-hero"><span class="flame">🔥</span><b id="st-current">0</b><span>day streak</span></div>
+    <div id="st-row"></div>
+    <div class="week" id="st-week"></div>
+    <h3>Game streaks</h3>
+    <div id="st-games"></div>
+    <details class="how">
+      <summary>How streaks work</summary>
+      <ul class="help-list">
+        <li>Finish at least one puzzle in any game, in any language, to keep your streak going each day.</li>
+        <li>Each game also has its own streak.</li>
+        <li>🧊 A streak freeze saves your main streak if you miss a day. It is used automatically.</li>
+        <li>You earn one freeze for every 7 days in a row, and can hold up to 2.</li>
+        <li>🏆 Badges at 3, 7, 14, 30, 50, 100, 200 and 365 days.</li>
+      </ul>
+    </details>
+    <h3>Share your achievement</h3>
+    <label class="name-field">Your name on the card
+      <input id="st-name" maxlength="24" autocomplete="nickname" placeholder="Type your name">
+    </label>
+    <p class="muted small">Your name stays on this phone. It is only put on the image you create.</p>
+    <img id="st-card" alt="Your streak card">
+    <div class="share-row">
+      <button class="primary" id="st-share">Share image</button>
+      <button class="secondary" id="st-download">⬇ Download</button>
+    </div>
   </dialog>
 
   <dialog id="dlg-stats">
