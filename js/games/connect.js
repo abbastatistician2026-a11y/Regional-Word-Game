@@ -1,7 +1,11 @@
 // Game 3: Word Connect. Join letters on the wheel to fill the crossword.
 import { makeConnect } from '../puzzles.js';
 import { BADGES, shuffle } from '../engine.js';
-import { $, toast, statCells, showHelp, showStats, showResult, showList, gameUrl, levelProgress, esc, wordRow } from '../ui.js';
+import {
+  $, toast, statCells, showStats, showResult, showList, gameUrl, levelProgress, esc, wordRow, quickHelp, getDifficulty,
+  bindDifficultyChip, haptic, tipsOnce,
+} from '../ui.js';
+import { play } from '../sfx.js';
 
 const BONUS_PER_HINT = 3;
 
@@ -25,6 +29,11 @@ export default {
     P.bonusTotal = P.bonusTotal || 0;
     if (!bound) bind();
     load();
+    tipsOnce('connect', [
+      { el: '#c-wheel', text: 'Slide your finger across the letters to make a word.' },
+      { el: '#c-cross', text: 'Each word you find fills these boxes.' },
+      { el: '#c-diff', text: 'Tap to change difficulty.' },
+    ]);
   },
   unmount() { C = null; },
   onResize: layout,
@@ -33,7 +42,7 @@ export default {
 };
 
 function load() {
-  puzzle = makeConnect(C.cfg, C.entries, P.level);
+  puzzle = makeConnect(C.cfg, C.entries, P.level, getDifficulty());
   const valid = new Set(puzzle.words.map((w) => w.word));
   P.found = P.found.filter((w) => valid.has(w));
   wheel = [...puzzle.wheel];
@@ -171,6 +180,13 @@ function letterAt([x, y]) {
 
 function bind() {
   bound = true;
+  bindDifficultyChip($('c-diff'), () => {
+    if (!C) return;
+    P.found = [];
+    P.revealed = [];
+    P.save();
+    load();
+  });
   const w = $('c-wheel');
   w.addEventListener('pointerdown', (e) => {
     if (!C) return;
@@ -259,6 +275,8 @@ function markFound(w) {
   renderCross(w.word);
   C.learn.add([w.word]);
   toast(C.learn.label(w.word), 1600);
+  play('right');
+  haptic('right');
   if (P.found.length === puzzle.words.length) complete();
 }
 
@@ -328,12 +346,5 @@ function stats() {
 }
 
 function help() {
-  showHelp('Word Connect', `
-    <p>Fill every empty box at the top with a word.</p>
-    <ul class="help-list">
-      <li>Put your finger on a ${C.cfg.script.mode === 'akshara' ? 'circle' : 'letter'} in the wheel and <b>slide</b> through the others to spell a word, then let go.</li>
-      <li>Each circle can be used once per word. Slide back to undo the last one.</li>
-      <li>⭐ Real words that are not in the boxes count as bonus words. Every ${BONUS_PER_HINT} bonus words give you a hint.</li>
-      <li>🔀 shuffles the wheel. 💡 shows one box.</li>
-    </ul>`);
+  quickHelp('Word Connect', [['👆', 'Slide across letters'], ['🧩', 'Fill every box'], ['⭐', 'Extra words = bonus']]);
 }

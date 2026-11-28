@@ -1,7 +1,7 @@
 // Game 4: Daily Riddle. One riddle a day per language, the same for everyone, one try.
 import { makeRiddle, riddleNumber } from '../riddles.js';
 import { localDateKey } from '../engine.js';
-import { $, store, statCells, showHelp, showStats, gameUrl, esc, wordRow, timeToMidnight, toast } from '../ui.js';
+import { $, store, statCells, showStats, gameUrl, esc, wordRow, timeToMidnight, toast, quickHelp, haptic } from '../ui.js';
 
 let C = null;
 let riddle = null;
@@ -92,6 +92,7 @@ function answer(i) {
   p.today = { date: today, choice: i, correct };
   store.set(stateKey(C.cfg.id), p);
   const notes = C.recordPlay('riddle', { ok: correct });
+  haptic(correct ? 'right' : 'wrong');
   C.learn.add(riddle.explain);
   render();
   if (notes.length) toast(notes.join('  '), 2500);
@@ -139,11 +140,5 @@ function stats() {
 }
 
 function help() {
-  showHelp('Daily Riddle', `
-    <p>A new riddle every day, the same for everyone who plays in ${esc(C.cfg.name)}. You get <b>one try</b>, so think before you tap!</p>
-    <ul class="help-list">
-      <li>Riddles change type each day: find a word's meaning, pick the word for a meaning, spot the odd one out, or fill in a missing part${C.cfg.id === 'en' ? ', plus classic riddles and word scrambles' : ''}.</li>
-      <li>After answering you see every word with its meaning and pronunciation. Tap 🔊 to hear it.</li>
-      <li>Answer correctly on days in a row to grow your 🎯 riddle streak. Any riddle also counts toward your 🔥 daily streak.</li>
-    </ul>`);
+  quickHelp('Daily Riddle', [['🧩', 'One new riddle a day'], ['☝️', 'Only one try'], ['🎯', 'Get it right daily for a streak']]);
 }

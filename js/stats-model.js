@@ -207,22 +207,22 @@ export function insights(a) {
   const active14 = minutes14.filter((m) => m > 0.5);
 
   if (daysPlayed < 2) {
-    cards.push({ icon: '🌱', title: 'Your insights are growing', text: 'Play on a few different days and this page will start to show your patterns. Two or three days of play is usually enough for the first insights.' });
+    cards.push({ icon: '🌱', title: 'Insights coming soon', text: 'Play on 2–3 different days to see your patterns.' });
     return cards;
   }
 
   // Time
   if (active14.length >= 2) {
     const avg = mean(active14);
-    cards.push({ icon: '⏱️', title: 'Your practice time', text: `On the days you played in the last two weeks, you practised for about ${fmtMin(avg)} a day, on ${active14.length} of 14 days.` });
+    cards.push({ icon: '⏱️', title: 'Practice time', text: `About ${fmtMin(avg)} a day, on ${active14.length} of the last 14 days.` });
   }
 
   // Consistency (spaced practice)
   const spread = active14.length / 14;
   if (spread < 0.5 && mean(active14) > 15) {
-    cards.push({ icon: '📅', title: 'Tip: shorter, more often', text: 'Research on memory suggests that practising a little on many days usually helps you remember more than one long session. Try splitting your time across more days.' });
+    cards.push({ icon: '📅', title: 'Tip: shorter, more often', text: 'A little on more days usually helps memory more than one long session.' });
   } else if (spread >= 0.7) {
-    cards.push({ icon: '🌟', title: 'Great habit', text: `You played on ${active14.length} of the last 14 days. Regular practice like this is one of the habits most strongly linked to remembering new words.` });
+    cards.push({ icon: '🌟', title: 'Great habit', text: `${active14.length} of the last 14 days. Regular practice helps words stick.` });
   }
 
   // Pace per game
@@ -235,11 +235,11 @@ export function insights(a) {
     const perLevel = Math.abs(trend.slope);
     const speedText = perLevel >= 1 ? `about ${round(perLevel)} second${round(perLevel) === 1 ? '' : 's'} per level` : `about ${round(Math.abs(per10))} seconds every 10 levels`;
     if (trend.high < 0) {
-      cards.push({ icon: '⚡', title: `Getting faster at ${name}`, text: `Over your last ${t.length} levels you have been getting quicker, by ${speedText}. Your typical level now takes about ${round(median(t.slice(-5)))} seconds.` });
+      cards.push({ icon: '⚡', title: `Getting faster at ${name}`, text: `Quicker by ${speedText}. Now about ${round(median(t.slice(-5)))} s a level.` });
     } else if (trend.low > 0) {
-      cards.push({ icon: '🧗', title: `${name} is getting harder`, text: `Levels are taking you a little longer (${speedText}). That is normal: words get longer as levels rise.` });
+      cards.push({ icon: '🧗', title: `${name} is getting harder`, text: `A little slower (${speedText}): words get longer as levels rise.` });
     } else {
-      cards.push({ icon: '🎯', title: `Steady at ${name}`, text: `Your typical level takes about ${round(median(t))} seconds, and your speed has stayed fairly steady.` });
+      cards.push({ icon: '🎯', title: `Steady at ${name}`, text: `About ${round(median(t))} s a level, fairly steady.` });
     }
   }
 
@@ -247,15 +247,15 @@ export function insights(a) {
   if (a.sessions.length >= 3) {
     const lv = a.sessions.map((s) => s.levels);
     const mins = a.sessions.map((s) => s.ms / 60000);
-    cards.push({ icon: '🎮', title: 'Your play sessions', text: `A typical session lasts about ${fmtMin(median(mins))} and you finish about ${round(median(lv))} level${round(median(lv)) === 1 ? '' : 's'} in it.` });
+    cards.push({ icon: '🎮', title: 'Sessions', text: `About ${fmtMin(median(mins))} and ${round(median(lv))} level${round(median(lv)) === 1 ? '' : 's'} per session.` });
   }
 
   // Memory
   if (a.memory && a.memory.met >= 5) {
     const m = a.memory;
-    cards.push({ icon: '🧠', title: 'Words you likely remember', text: `You have met ${m.met} words. Our memory model estimates you remember about ${round(m.expected)} of them today (likely between ${m.low} and ${m.high}).` });
+    cards.push({ icon: '🧠', title: 'Words remembered', text: `About ${round(m.expected)} of ${m.met} words (likely ${m.low}–${m.high}).` });
     if (m.buckets.fading + m.buckets.weak >= 3) {
-      cards.push({ icon: '🔁', title: 'Some words are fading', text: `${m.buckets.fading + m.buckets.weak} words have not been practised for a while. A quick review in your Word Book can help bring them back.` });
+      cards.push({ icon: '🔁', title: 'Some words are fading', text: `${m.buckets.fading + m.buckets.weak} words need a quick review. Try “Review” in My Word Book.` });
     }
   }
   return cards;

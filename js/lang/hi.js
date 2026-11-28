@@ -5,6 +5,7 @@
 export default {
   id: 'hi',
   name: 'Hindi',
+  nativeName: 'हिन्दी',
   dir: 'ltr',
   unitName: 'akshara',
   useNear: true,

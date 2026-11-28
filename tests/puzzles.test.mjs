@@ -71,3 +71,33 @@ test('hundreds of different levels in every game and language', () => {
     assert.ok(connect.size >= 300, `${cfg.id} word connect has only ${connect.size} different puzzles`);
   }
 });
+
+import { makeMemory, effectiveLevel } from '../js/puzzles.js';
+import { emojiFor } from '../js/emoji.js';
+
+test('difficulty: easy plays like an earlier level, hard like a later one, and gives different puzzles', () => {
+  assert.equal(effectiveLevel(30, 'easy'), 10);
+  assert.equal(effectiveLevel(30, 'hard'), 60);
+  for (const { cfg, entries } of langs) {
+    const e = makeWordSearch(cfg, entries, 20, 'easy');
+    const h = makeWordSearch(cfg, entries, 20, 'hard');
+    assert.ok(e.size <= h.size && e.words.length <= h.words.length, cfg.id);
+    assert.deepEqual(makeWordSearch(cfg, entries, 20).grid, makeWordSearch(cfg, entries, 20, 'medium').grid, 'medium unchanged');
+    assert.ok(makeConnect(cfg, entries, 20, 'hard').words.length >= 2);
+  }
+});
+
+test('memory match: pairs are unique, every card has a partner, pictures exist', () => {
+  for (const { cfg, entries } of langs) {
+    for (const diff of ['easy', 'medium', 'hard']) {
+      for (let level = 1; level <= 80; level += 7) {
+        const m = makeMemory(cfg, entries, level, diff);
+        assert.ok(m.pairs.length >= 4, `${cfg.id} ${diff} ${level}`);
+        assert.equal(m.cards.length, m.pairs.length * 2);
+        assert.equal(new Set(m.pairs.map((p) => p.pic)).size, m.pairs.length, 'no repeated picture');
+        assert.equal(new Set(m.cards.map((c) => c.text)).size, m.cards.length, `${cfg.id}: two cards look the same`);
+        for (const p of m.pairs) assert.ok(emojiFor({ word: p.word, gloss: p.gloss, cat: entries.find((x) => x.word === p.word).cat }));
+      }
+    }
+  }
+});

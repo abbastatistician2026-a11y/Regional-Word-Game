@@ -1,9 +1,21 @@
 // Puzzle generators for Word Search and Word Connect. Pure functions, no DOM.
 import { seededRandom, shuffle } from './engine.js';
+import { emojiFor } from './emoji.js';
 
 const isAlphabet = (cfg) => cfg.script.mode === 'alphabet';
 
 /** Category for a level: every category once (in a fixed shuffled order), then repeat. */
+/**
+ * Difficulty changes how hard a level is, not which level you are on:
+ * Easy plays like a much earlier level, Hard like a much later one.
+ */
+export function effectiveLevel(level, diff = 'medium') {
+  if (diff === 'easy') return Math.max(1, Math.ceil(level / 3));
+  if (diff === 'hard') return level + 30;
+  return level;
+}
+const seedFor = (base, diff) => (diff && diff !== 'medium' ? `${base}:${diff}` : base);
+
 export function categoryForLevel(cfg, level, offset = 0) {
   const order = shuffle(Object.keys(cfg.categories).sort(), seededRandom(`${cfg.id}:cats`));
   return order[(level - 1 + offset) % order.length];
@@ -32,9 +44,9 @@ export function searchSettings(cfg, level) {
 /**
  * Returns { size, grid: units[][], words: [{word, gloss, units, cells: [[r,c]...]}], cat }.
  */
-export function makeWordSearch(cfg, entries, level) {
-  const rand = seededRandom(`${cfg.id}:search:${level}`);
-  const { size, count, dirs, minLen } = searchSettings(cfg, level);
+export function makeWordSearch(cfg, entries, level, diff = 'medium') {
+  const rand = seededRandom(seedFor(`${cfg.id}:search:${level}`, diff));
+  const { size, count, dirs, minLen } = searchSettings(cfg, effectiveLevel(level, diff));
   for (let attempt = 0; attempt < Object.keys(cfg.categories).length; attempt++) {
     const cat = categoryForLevel(cfg, level, attempt);
     const pool = shuffle(
@@ -150,9 +162,9 @@ function qualifyingBases(cfg, usable, len) {
  * Tries the classic "all words from one word's letters" puzzle first (works well
  * in English), then falls back to a themed set of words sharing one wheel.
  */
-export function makeConnect(cfg, entries, level) {
-  const rand = seededRandom(`${cfg.id}:connect:${level}`);
-  const st = connectSettings(cfg, level);
+export function makeConnect(cfg, entries, level, diff = 'medium') {
+  const rand = seededRandom(seedFor(`${cfg.id}:connect:${level}`, diff));
+  const st = connectSettings(cfg, effectiveLevel(level, diff));
   const usable = entries.filter((e) => e.units.length >= st.minLen);
   let words = null;
   let wheel = null;
@@ -298,4 +310,40 @@ function buildCross(order) {
   const rows = Math.max(...all.map((x) => x[0])) - minR + 1;
   const cols = Math.max(...all.map((x) => x[1])) - minC + 1;
   return { rows, cols, placed: placed.map(({ word, cells: cs }) => ({ word, cells: cs })), area: rows * cols, kind: 'cross' };
+}
+
+// ---------------- Memory Match ----------------
+
+export function memorySettings(level, diff = 'medium') {
+  const base = { easy: 4, medium: 6, hard: 8 }[diff] || 6;
+  const max = { easy: 6, medium: 8, hard: 10 }[diff] || 8;
+  return { pairs: Math.min(max, base + Math.floor((level - 1) / 8)), meaningCards: diff === 'hard' };
+}
+
+/**
+ * Cards for one Memory Match level. Each pair is a word and its picture (emoji). On Hard,
+ * half of the pairs use the English meaning instead of a picture (not for English words).
+ * Returns { pairs: [{ word, gloss, pic, label }], cards: [{ id, pair, side: 'word'|'pic', text }] }.
+ */
+export function makeMemory(cfg, entries, level, diff = 'medium') {
+  const rand = seededRandom(seedFor(`${cfg.id}:memory:${level}`, diff));
+  const st = memorySettings(level, diff);
+  const usedPics = new Set();
+  const usedGloss = new Set();
+  const pairs = [];
+  for (const e of shuffle(entries.filter((x) => emojiFor(x)), rand)) {
+    const pic = emojiFor(e);
+    const g = (e.gloss || e.word).toLowerCase();
+    if (usedPics.has(pic) || usedGloss.has(g)) continue; // every picture and meaning appears once
+    usedPics.add(pic);
+    usedGloss.add(g);
+    const useMeaning = st.meaningCards && e.gloss && pairs.length % 2 === 1;
+    pairs.push({ word: e.word, gloss: e.gloss, pic, label: useMeaning ? e.gloss : pic, isText: !!useMeaning });
+    if (pairs.length === st.pairs) break;
+  }
+  const cards = shuffle(pairs.flatMap((p, i) => [
+    { pair: i, side: 'word', text: p.word },
+    { pair: i, side: 'pic', text: p.label, isText: p.isText },
+  ]), rand).map((c, id) => ({ ...c, id }));
+  return { pairs, cards };
 }

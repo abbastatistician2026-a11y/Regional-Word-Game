@@ -165,3 +165,88 @@ export function levelProgress(langId, game) {
   };
   return p;
 }
+
+// ---------------- Difficulty ----------------
+export const DIFFS = ['easy', 'medium', 'hard'];
+const DIFF_LABEL = { easy: '🌱 Easy', medium: '⚖️ Medium', hard: '🔥 Hard' };
+
+export function getDifficulty() {
+  const s = store.get('rwg:settings', {});
+  return DIFFS.includes(s.difficulty) ? s.difficulty : 'medium';
+}
+
+/** A chip in a game's top bar: shows the difficulty, tap to switch, calls onChange(newDiff). */
+export function bindDifficultyChip(el, onChange) {
+  const paint = () => { el.textContent = DIFF_LABEL[getDifficulty()]; };
+  paint();
+  el.addEventListener('click', () => {
+    const s = store.get('rwg:settings', {});
+    const next = DIFFS[(DIFFS.indexOf(getDifficulty()) + 1) % DIFFS.length];
+    store.set('rwg:settings', { ...s, difficulty: next });
+    paint();
+    toast(`${DIFF_LABEL[next]} · new puzzle`, 1200);
+    onChange(next);
+  });
+  return paint;
+}
+
+// ---------------- Short how-to-play cards ----------------
+/** lines: [[emoji, short text], ...] — three lines at most. */
+export function quickHelp(title, lines) {
+  showHelp(title, `<div class="qh">${lines.map(([e, t]) => `<div class="qh-row"><span class="qh-e">${e}</span><span>${t}</span></div>`).join('')}</div>`);
+}
+
+// ---------------- Vibration ----------------
+export function haptic(kind) {
+  if (store.get('rwg:settings', {}).sounds === false || !navigator.vibrate) return;
+  try { navigator.vibrate(kind === 'wrong' ? [25, 40, 25] : 12); } catch { /* not supported */ }
+}
+
+// ---------------- Coach marks (tour and tutorial tips) ----------------
+/** steps: [{ el: Element|selector|null, text }]. Resolves when finished or skipped. */
+export function coach(steps) {
+  return new Promise((resolve) => {
+    const box = $('coach');
+    let i = 0;
+    const end = () => {
+      box.hidden = true;
+      window.removeEventListener('resize', show);
+      resolve();
+    };
+    const show = () => {
+      const st = steps[i];
+      if (!st) return end();
+      const el = typeof st.el === 'string' ? document.querySelector(st.el) : st.el;
+      const hole = $('coach-hole');
+      const tip = $('coach-tip');
+      $('coach-text').textContent = st.text;
+      $('coach-next').textContent = i === steps.length - 1 ? 'Got it' : 'Next';
+      box.hidden = false;
+      if (el && el.offsetParent !== null) {
+        const r = el.getBoundingClientRect();
+        const pad = 6;
+        Object.assign(hole.style, { display: 'block', left: `${r.left - pad}px`, top: `${r.top - pad}px`, width: `${r.width + pad * 2}px`, height: `${r.height + pad * 2}px` });
+        const below = r.bottom + 140 < window.innerHeight;
+        tip.style.top = below ? `${r.bottom + 16}px` : 'auto';
+        tip.style.bottom = below ? 'auto' : `${window.innerHeight - r.top + 16}px`;
+      } else {
+        hole.style.display = 'none';
+        tip.style.top = '40%';
+        tip.style.bottom = 'auto';
+      }
+    };
+    $('coach-next').onclick = () => { i++; show(); };
+    $('coach-skip').onclick = end;
+    window.addEventListener('resize', show);
+    show();
+  });
+}
+
+/** Show a game's first-time tips once. */
+export function tipsOnce(id, steps) {
+  const s = store.get('rwg:settings', {});
+  const seen = s.tips || {};
+  if (seen[id]) return Promise.resolve();
+  store.set('rwg:settings', { ...s, tips: { ...seen, [id]: true } });
+  return new Promise((r) => setTimeout(() => coach(steps).then(r), 450));
+}

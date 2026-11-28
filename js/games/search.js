@@ -1,7 +1,10 @@
 // Game 2: Word Search. Drag across the grid in a straight line to find the words.
 import { makeWordSearch, lineCells } from '../puzzles.js';
 import { BADGES } from '../engine.js';
-import { $, toast, statCells, showHelp, showStats, showResult, gameUrl, levelProgress, esc } from '../ui.js';
+import {
+  $, toast, statCells, showStats, showResult, gameUrl, levelProgress, esc, quickHelp, getDifficulty, bindDifficultyChip, haptic, tipsOnce,
+} from '../ui.js';
+import { play } from '../sfx.js';
 
 const COLORS = ['#e9c46a', '#8ecae6', '#f4a3a8', '#a7d68c', '#c9a7eb', '#f6bd7c', '#7fd8c8', '#f2a6d8', '#b5c7f5'];
 
@@ -21,6 +24,11 @@ export default {
     P = levelProgress(C.cfg.id, 'search');
     if (!bound) bind();
     load();
+    tipsOnce('search', [
+      { el: '#s-grid-box', text: 'Drag across the letters to find a hidden word.' },
+      { el: '#s-words', text: 'Clues for the hidden words. They show up here once found.' },
+      { el: '#s-diff', text: 'Tap to change difficulty.' },
+    ]);
   },
   unmount() { C = null; },
   onResize: layout,
@@ -29,7 +37,7 @@ export default {
 };
 
 function load() {
-  puzzle = makeWordSearch(C.cfg, C.entries, P.level);
+  puzzle = makeWordSearch(C.cfg, C.entries, P.level, getDifficulty());
   const valid = new Set(puzzle.words.map((w) => w.word));
   P.found = P.found.filter((w) => valid.has(w));
   $('s-level').textContent = `Level ${P.level}`;
@@ -55,13 +63,24 @@ function renderGrid() {
   }));
 }
 
+/** What to show for a word not yet found: never the word itself. */
+function clue(w) {
+  const diff = getDifficulty();
+  if (diff === 'hard') return '❓';
+  const blanks = (n) => '<span class="blanks">' + '_ '.repeat(n).trim() + '</span>';
+  if (!w.gloss) { // English: letter blanks, plus the first letter on Easy
+    return diff === 'easy' ? `${esc(w.units[0])} ${blanks(w.units.length - 1)}` : blanks(w.units.length);
+  }
+  return diff === 'easy' ? `<b>${esc(w.units[0])}…</b> ${esc(w.gloss)}` : esc(w.gloss);
+}
+
 function renderWords() {
   const box = $('s-words');
   box.style.fontFamily = C.cfg.font;
   box.dir = C.cfg.dir;
   box.innerHTML = puzzle.words.map((w) => {
     const found = P.found.includes(w.word);
-    if (!found) return `<span class="chip">${esc(w.word)}</span>`;
+    if (!found) return `<span class="chip clue">${clue(w)}</span>`;
     // Found words can be tapped to hear them, and show pronunciation and meaning.
     const info = C.learn.info(w.word);
     const extra = [info.roman, w.gloss].filter(Boolean).map(esc).join(' · ');
@@ -136,6 +155,7 @@ function snap(start, to) {
 
 function bind() {
   bound = true;
+  bindDifficultyChip($('s-diff'), () => C && load());
   const box = $('s-grid-box');
   box.addEventListener('pointerdown', (e) => {
     if (!C) return;
@@ -185,6 +205,8 @@ function check(start, end) {
   renderWords();
   C.learn.add([word.word]);
   toast(C.learn.label(word.word), 1600);
+  play('right');
+  haptic('right');
   if (P.found.length === puzzle.words.length) complete();
 }
 
@@ -238,12 +260,5 @@ function stats() {
 }
 
 function help() {
-  showHelp('Word Search', `
-    <p>Find every word listed under the grid. All the words in a level belong to the category shown at the top.</p>
-    <ul class="help-list">
-      <li>Press on the first box of a word and <b>drag</b> to its last box, then let go.</li>
-      <li>Words run in straight lines: across, down, and in later levels diagonally and backwards.</li>
-      ${C.cfg.script.mode === 'akshara' ? '<li>Each box holds one akshara or letter as written, for example ಪು or ம்.</li>' : ''}
-      <li>💡 makes the first box of a word flash. You earn a hint for every level you finish.</li>
-    </ul>`);
+  quickHelp('Word Search', [['👆', 'Drag across letters'], ['🧩', 'Use the clues below'], ['💡', 'Hint flashes a start']]);
 }

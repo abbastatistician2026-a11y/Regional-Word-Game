@@ -9,7 +9,10 @@ import { romanize, speak, addToWordBook, wordBookKey } from './learn.js';
 import { shouldAskFeedback, openFeedback } from './feedback.js';
 import APP from './app-config.js';
 import { setReminders, saveStateForWorker, markPlayedToday, supported as remindersSupported } from './notify.js';
-import { $, store, toast, statCells, showStats, showHelp, bindResultDialog, wordRow } from './ui.js';
+import {
+  $, store, toast, statCells, showStats, showHelp, bindResultDialog, wordRow, quickHelp, coach, esc, haptic,
+} from './ui.js';
+import { play as sfx } from './sfx.js';
 import en from './lang/en.js';
 import kn from './lang/kn.js';
 import ta from './lang/ta.js';
@@ -19,6 +22,9 @@ import guess from './games/guess.js';
 import search from './games/search.js';
 import connect from './games/connect.js';
 import riddle from './games/riddle.js';
+import memory from './games/memory.js';
+import { emojiFor } from './emoji.js';
+import { withNativeMeanings } from './meaning.js';
 import course from './games/course.js';
 import insights from './games/insights.js';
 import { touch, setPlaying, levelDone, practiseWords, reloadAnalytics, getAnalytics } from './analytics.js';
@@ -28,7 +34,7 @@ import { setSounds } from './sfx.js';
 import { submitResearchToCloud } from './cloud-ui.js';
 
 const LANGS = { ta, en, hi, kn, ur }; // Tamil first
-const GAMES = { riddle, guess, search, connect };
+const GAMES = { riddle, memory, guess, search, connect };
 // Screens that are opened like games but are not level-based games.
 const VIEWS = { ...GAMES, course, insights };
 
@@ -161,7 +167,36 @@ function applyTheme() {
   $('set-contrast').checked = !!settings.contrast;
 }
 
+function buildNativeChips() {
+  for (const id of ['native-buttons', 'native-chips']) {
+    const box = $(id);
+    box.innerHTML = '';
+    for (const cfg of Object.values(LANGS)) {
+      const b = document.createElement('button');
+      b.className = 'chip-btn';
+      b.dataset.native = cfg.id;
+      b.textContent = cfg.nativeName ? `${cfg.nativeName}` : cfg.name;
+      b.title = cfg.name;
+      b.classList.toggle('active', (settings.native || 'en') === cfg.id);
+      b.addEventListener('click', () => setNative(cfg.id));
+      box.appendChild(b);
+    }
+  }
+}
+
+function setNative(id) {
+  settings.native = id;
+  saveSettings();
+  document.querySelectorAll('[data-native]').forEach((b) => b.classList.toggle('active', b.dataset.native === id));
+  if (!lang) return;
+  loadLanguage(lang.cfg.id);
+  if (active) mountGame(active.id);
+  else renderHome();
+  toast(`Meanings now in ${LANGS[id].name}`);
+}
+
 function buildLangChips() {
+  buildNativeChips();
   const big = $('lang-buttons');
   big.innerHTML = '';
   for (const cfg of Object.values(LANGS)) {
@@ -199,13 +234,18 @@ function setLanguage(id) {
   else renderHome();
   if (!first) toast(`Words are now in ${LANGS[id].name}`);
   askAboutScript(id);
+  maybeTour();
 }
 
 function loadLanguage(id) {
   const cfg = LANGS[id];
   const script = createScript(cfg.script);
-  const entries = buildWordList(cfg, script);
+  // Meanings are shown in the player's first language ("I speak"), linked through English.
+  const native = LANGS[settings.native] || en;
+  const nativeList = native.id === cfg.id ? [] : buildWordList(native, createScript(native.script));
+  const entries = withNativeMeanings(buildWordList(cfg, script), cfg, native, nativeList);
   lang = { cfg, script, entries, byWord: new Map(entries.map((e) => [e.word, e])) };
+  document.querySelectorAll('[data-native]').forEach((b) => b.classList.toggle('active', b.dataset.native === native.id));
   document.querySelectorAll('[data-lang]').forEach((b) => b.classList.toggle('active', b.dataset.lang === id));
 }
 
@@ -225,9 +265,9 @@ function showHome() {
   setPlaying(false);
   showView('home');
   $('title').innerHTML = BRAND_HTML;
-  $('btn-back').hidden = true;
-  $('btn-daily').hidden = true;
+  setHeader(true);
   renderHome();
+  maybeTour();
 }
 
 function renderHome() {
@@ -235,13 +275,12 @@ function renderHome() {
   if (lang) saveStateForWorker({ langName: lang.cfg.name, streak: overallStreak(streaks, localDateKey()) });
   setTimeout(runPendingPrompts, 400);
   for (const g of Object.values(GAMES)) {
-    $(`card-level-${g.id}`).textContent = lang ? `${lang.cfg.name} · ${g.cardLabel ? 'Riddle ' : 'Level '}${g.levelOf(lang.cfg.id)}` : '';
+    $(`card-level-${g.id}`).textContent = lang ? `${g.cardLabel ? 'Riddle ' : 'Level '}${g.levelOf(lang.cfg.id)}` : '';
   }
   renderLearningCards();
+  renderChrome();
   const count = lang ? store.get(wordBookKey(lang.cfg.id), []).length : 0;
-  $('wordbook-count').textContent = count
-    ? `${count} ${lang.cfg.name} word${count === 1 ? '' : 's'} with meaning and pronunciation`
-    : 'Words you meet, with meaning and pronunciation';
+  $('wordbook-count').textContent = count ? `${count} words` : '';
 }
 
 function mountGame(id) {
@@ -249,7 +288,8 @@ function mountGame(id) {
   active = VIEWS[id];
   showView(id);
   $('title').textContent = active.name;
-  $('btn-back').hidden = false;
+  setHeader(false);
+  closeDrawer();
   setPlaying(!active.notPlay);
   active.mount({
     ...lang,
@@ -258,7 +298,8 @@ function mountGame(id) {
     learn: learnHelpers(),
     streak: () => overallStreak(streaks, localDateKey()),
   });
-  if (!settings.seen[id]) {
+  // Games with a guided tutorial show tips instead; the others show a tiny help card once.
+  if (!settings.seen[id] && ['riddle', 'course'].includes(id)) {
     settings.seen[id] = true;
     saveSettings();
     active.help();
@@ -282,6 +323,7 @@ function bind() {
   $('btn-help').addEventListener('click', () => (active ? active.help() : homeHelp()));
   $('btn-stats').addEventListener('click', () => (active ? active.stats() : homeStats()));
   $('btn-settings').addEventListener('click', () => {
+    closeDrawer();
     renderReminderSetting();
     $('set-sounds').checked = settings.sounds !== false;
     $('set-research').checked = !!settings.research;
@@ -298,7 +340,33 @@ function bind() {
     });
     if (d.id === 'dlg-lang') d.addEventListener('cancel', (e) => { if (!lang) e.preventDefault(); });
   });
-  $('home-streak').addEventListener('click', openStreak);
+  $('home-streak').addEventListener('click', () => { closeDrawer(); openStreak(); });
+  $('btn-streak-chip').addEventListener('click', openStreak);
+  $('btn-menu').addEventListener('click', openDrawer);
+  $('drawer-bg').addEventListener('click', closeDrawer);
+  // Any menu item closes the menu (the item's own action then opens its screen or dialog).
+  $('drawer').addEventListener('click', (e) => { if (e.target.closest('.drawer-item')) closeDrawer(); });
+  $('home-lang-pill').addEventListener('click', openDrawer);
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeDrawer(); });
+  document.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => { closeDrawer(); location.hash = b.dataset.go; }));
+  $('btn-tour').addEventListener('click', () => { closeDrawer(); location.hash = ''; setTimeout(() => runTour(), 350); });
+  $('btn-help-home').addEventListener('click', () => { closeDrawer(); homeHelp(); });
+  $('profile-btn').addEventListener('click', () => { closeDrawer(); openProfile(); });
+  $('profile-save').addEventListener('click', () => {
+    settings.name = $('profile-input').value.trim().slice(0, 24);
+    saveSettings();
+    $('dlg-profile').close();
+    renderChrome();
+  });
+  $('set-goal').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-goal]');
+    if (!b) return;
+    settings.goal = Number(b.dataset.goal);
+    saveSettings();
+    renderChrome();
+  });
+  $('btn-review').addEventListener('click', startReview);
+  $('rv-body').addEventListener('click', reviewClick);
   // Count active play time: every tap or key press in the app.
   document.addEventListener('pointerdown', touch, { passive: true });
   document.addEventListener('keydown', touch, { passive: true });
@@ -322,7 +390,7 @@ function bind() {
     saveSettings();
     if (settings.research) toast('Thank you! Only anonymous daily totals are shared.');
   });
-  $('btn-wordbook').addEventListener('click', openWordBook);
+  $('btn-wordbook').addEventListener('click', () => { closeDrawer(); openWordBook(); });
   // Any element with data-say speaks its word (result screens, word lists, found words).
   document.addEventListener('click', (e) => {
     const b = e.target.closest('[data-say]');
@@ -387,6 +455,7 @@ function checkStreaksOnOpen() {
 /** Called by a game when a puzzle is finished. Returns lines for the result screen. */
 function playedToday(game, meta = {}) {
   levelDone(game, meta);
+  checkGoal();
   settings.finished = (settings.finished || 0) + 1;
   saveSettings();
   if (shouldAskFeedback(settings)) feedbackDue = true;
@@ -410,9 +479,7 @@ function renderStreakBanner() {
   const n = overallStreak(streaks, today);
   const playedToday = streaks.overall.last !== null && recentDays(streaks, today, 1)[0].state === 'played';
   $('home-streak-num').textContent = n;
-  $('home-streak-sub').textContent = playedToday
-    ? 'Done for today. Come back tomorrow!'
-    : n ? 'Finish any puzzle today to keep it going' : 'Finish any puzzle today to start one';
+  $('home-streak-sub').textContent = playedToday ? 'Done today ✓' : 'Play today to keep it';
   $('home-streak').classList.toggle('done', playedToday);
   $('home-freezes').textContent = `🧊 ${streaks.freezes}`;
 }
@@ -578,16 +645,14 @@ function renderLearningCards() {
   card.hidden = !days;
   if (days) {
     const p = course.progressOf(id);
-    $('course-card-name').textContent = p.done ? `${lang.cfg.name} Script Course ✓` : `Learn to read ${lang.cfg.name}`;
-    $('course-card-desc').textContent = p.done ? 'Course complete. Replay any lesson to keep the letters fresh.'
-      : p.lesson ? 'Keep going: one short lesson a day.' : `Never read ${lang.cfg.name} before? Start here: ${days} short, fun lessons.`;
-    $('card-level-course').textContent = p.done ? 'All lessons complete' : `Lesson ${p.lesson + 1} of ${days}`;
+    $('course-card-name').textContent = p.done ? `${lang.cfg.name} Script ✓` : `Learn to read ${lang.cfg.name}`;
+    $('card-level-course').textContent = p.done ? 'Complete' : `Lesson ${p.lesson + 1} of ${days}`;
     $('course-meter').style.width = `${(p.lesson / days) * 100}%`;
     // Put the course first while it is in progress or new to the player.
     card.classList.toggle('featured', !p.done && !(settings.scriptKnown || {})[id]);
   }
   const mem = memorySummary(store.get(`rwg:${id}:memory`, {}), Date.now() / 86400000);
-  $('card-level-insights').textContent = mem.met ? `About ${Math.round(mem.expected)} ${lang.cfg.name} words remembered` : 'Play a little to see your progress';
+  $('card-level-insights').textContent = mem.met ? `~${Math.round(mem.expected)} words remembered` : '';
 }
 
 /** If the player opted in, share anonymous daily totals for finished days (never today). */
@@ -602,7 +667,7 @@ async function shareResearch() {
   const todo = Object.entries(a.days).filter(([k, d]) => k < today && !sent.has(k) && d.ms > 0).slice(-7);
   for (const [day, d] of todo) {
     const ok = await submitResearchToCloud({
-      install: settings.installId, day, lang: lang ? lang.cfg.id : '', minutes: Math.round(d.ms / 60000),
+      install: settings.installId, day, lang: lang ? lang.cfg.id : '', native: settings.native || 'en', minutes: Math.round(d.ms / 60000),
       levels: Object.values(d.levels || {}).reduce((s, n) => s + n, 0), answers: d.answers || 0,
       correct: d.correct || 0, newWords: d.newWords || 0,
     }).catch(() => false);
@@ -614,17 +679,178 @@ async function shareResearch() {
 }
 
 function homeHelp() {
-  showHelp('Word Games', `
-    <p>Four word games, with the puzzle words in the language you choose: Hindi, Kannada, Tamil, Urdu or English.</p>
-    <ul class="help-list">
-      <li><b>Daily Riddle</b>: one new riddle every day, one try.</li>
-      <li><b>Guess the Word</b>: find a hidden word in a few tries using colour clues.</li>
-      <li><b>Word Search</b>: drag across a grid to find the listed words.</li>
-      <li><b>Word Connect</b>: slide across a letter wheel to fill a crossword.</li>
-    </ul>
-    <p><b>Learning a language?</b> Every word you find shows its meaning and an easy pronunciation guide. Tap 🔊 to hear it, and open <b>My Word Book</b> on the home screen to practise all the words you have met.</p>
-    <p>Every game has unlimited levels, and your progress is saved on this device.</p>
-    <p class="muted">${APP.name} is made by ${APP.company}.</p>`);
+  quickHelp('Word Games India', [['📖', 'New script? Start the course'], ['🎮', 'Play any game, any level'], ['☰', 'Menu: language, progress, words']]);
+}
+
+// ---------- header, side menu, profile, daily goal ----------
+function setHeader(home) {
+  $('btn-menu').hidden = !home;
+  $('btn-streak-chip').hidden = !home;
+  $('btn-back').hidden = home;
+  $('btn-help').hidden = home;
+  $('btn-stats').hidden = home || (active && active.notPlay && active.id !== 'insights');
+  if (home) $('btn-daily').hidden = true;
+}
+
+function openDrawer() {
+  renderChrome();
+  const d = $('drawer');
+  d.classList.add('open');
+  d.removeAttribute('inert');
+  d.setAttribute('aria-hidden', 'false');
+  $('drawer-bg').hidden = false;
+  $('btn-menu').setAttribute('aria-expanded', 'true');
+}
+
+function closeDrawer() {
+  const d = $('drawer');
+  if (!d.classList.contains('open')) return;
+  d.classList.remove('open');
+  d.setAttribute('inert', '');
+  d.setAttribute('aria-hidden', 'true');
+  $('drawer-bg').hidden = true;
+  $('btn-menu').setAttribute('aria-expanded', 'false');
+}
+
+const goalMinutes = () => settings.goal || 10;
+function todayMinutes() {
+  const d = getAnalytics().days[localDateKey()];
+  return d ? d.ms / 60000 : 0;
+}
+
+/** Profile, daily goal ring, streak chip and language pill. */
+function renderChrome() {
+  const name = settings.name || '';
+  const initials = name ? name.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase() : '🙂';
+  $('profile-avatar').textContent = initials;
+  $('profile-name').textContent = name || 'Player';
+  $('profile-sub').textContent = name ? 'Edit profile' : 'Tap to add your name';
+  const mins = todayMinutes();
+  const goal = goalMinutes();
+  const frac = Math.min(1, mins / goal);
+  $('goal-text').textContent = `${Math.floor(mins)} / ${goal} min`;
+  document.querySelectorAll('#set-goal [data-goal]').forEach((b) => b.classList.toggle('active', Number(b.dataset.goal) === goal));
+  const c = 2 * Math.PI * 15.5;
+  $('goal-ring').style.strokeDasharray = `${c * frac} ${c}`;
+  $('btn-streak-chip').classList.toggle('goal-done', frac >= 1);
+  $('chip-streak').textContent = overallStreak(streaks, localDateKey());
+  if (lang) {
+    const n = lang.cfg.nativeName;
+    $('home-lang-pill').innerHTML = `🌐 ${n ? `${esc(n)} · ` : ''}${esc(lang.cfg.name)} <span aria-hidden="true">▾</span>`;
+  }
+}
+
+function checkGoal() {
+  const today = localDateKey();
+  if (settings.goalDoneDay === today || todayMinutes() < goalMinutes()) return;
+  settings.goalDoneDay = today;
+  saveSettings();
+  sfx('done');
+  haptic('right');
+  setTimeout(() => toast(`🎯 Daily goal reached: ${goalMinutes()} minutes!`, 2500), 900);
+}
+
+function openProfile() {
+  $('profile-input').value = settings.name || '';
+  $('profile-avatar-big').textContent = $('profile-avatar').textContent;
+  const a = getAnalytics();
+  const mins = Object.values(a.days).reduce((t, d) => t + d.ms, 0) / 60000;
+  const words = lang ? store.get(wordBookKey(lang.cfg.id), []).length : 0;
+  $('profile-stats').outerHTML = statCells([[overallStreak(streaks, localDateKey()), 'Streak'], [Math.round(mins), 'Minutes'], [words, 'Words']]).replace('class="stat-row"', 'class="stat-row" id="profile-stats"');
+  $('dlg-profile').showModal();
+}
+
+// ---------- first-time tour ----------
+/** Show the tour once, as soon as the player is on the home screen with no question open. */
+let tourTimer = null;
+function maybeTour(tries = 0) {
+  clearTimeout(tourTimer);
+  if (settings.toured || tries > 60) return;
+  tourTimer = setTimeout(() => {
+    if (!lang || location.hash || document.querySelector('dialog[open]')) return maybeTour(tries + 1);
+    runTour();
+  }, 700);
+}
+
+function runTour() {
+  settings.toured = true;
+  saveSettings();
+  const firstCard = document.querySelector('.tiles .card:not([hidden])');
+  coach([
+    { el: firstCard, text: 'Tap a game to play. Start here if the script is new to you.' },
+    { el: '#btn-streak-chip', text: 'Your streak. The ring fills as you reach today’s goal.' },
+    { el: '#btn-menu', text: 'Menu: language, progress, word book and settings.' },
+  ]);
+}
+
+// ---------- review fading words ----------
+let review = null;
+
+function startReview() {
+  if (!lang) return;
+  const { cfg } = lang;
+  const help = learnHelpers();
+  const mem = memorySummary(store.get(`rwg:${cfg.id}:memory`, {}), Date.now() / 86400000);
+  const book = store.get(wordBookKey(cfg.id), []);
+  const pick = [...new Set([...mem.toReview, ...book])].slice(0, 8);
+  if (pick.length < 4) {
+    toast('Find a few more words first');
+    return;
+  }
+  const byPic = !lang.entries.some((e) => e.gloss); // English: match pictures
+  const answerOf = (w) => {
+    const e = lang.byWord.get(w);
+    return byPic ? emojiFor(e) : (e && e.gloss);
+  };
+  const pool = lang.entries.filter((e) => answerOf(e.word));
+  const qs = pick.filter((w) => answerOf(w)).map((w) => {
+    const right = answerOf(w);
+    const wrong = [...new Set(pool.map((e) => answerOf(e.word)).filter((x) => x !== right))].sort(() => Math.random() - 0.5).slice(0, 3);
+    return { word: w, right, options: [right, ...wrong].sort(() => Math.random() - 0.5) };
+  });
+  if (qs.length < 3) {
+    toast('Find a few more words first');
+    return;
+  }
+  review = { qs, i: 0, ok: 0, help };
+  $('dlg-words').close();
+  renderReview();
+  $('dlg-review').showModal();
+}
+
+function renderReview() {
+  const { qs, i } = review;
+  $('rv-bar').style.width = `${(i / qs.length) * 100}%`;
+  if (i >= qs.length) {
+    $('rv-body').innerHTML = `<div class="rv-done"><div class="co-stars-big">${review.ok}/${qs.length}</div><p>Nice review!</p><button class="primary big" data-close>Done</button></div>`;
+    sfx('done');
+    return;
+  }
+  const q = qs[i];
+  const { cfg } = lang;
+  const info = review.help.info(q.word);
+  $('rv-body').innerHTML = `
+    <div class="rv-word"><b style='font-family:${cfg.font}' dir="${cfg.dir}">${esc(q.word)}</b>
+      <button class="say-btn small" data-say="${esc(q.word)}" data-lang="${cfg.id}" aria-label="Hear it"><svg><use href="#i-speaker"/></svg></button></div>
+    ${info.roman ? `<p class="roman">${esc(info.roman)}</p>` : ''}
+    <div class="co-options">${q.options.map((o) => `<button class="r-opt" data-rv="${esc(o)}">${esc(o)}</button>`).join('')}</div>`;
+}
+
+function reviewClick(e) {
+  const b = e.target.closest('[data-rv]');
+  if (!b || !review || b.disabled) return;
+  const q = review.qs[review.i];
+  const ok = b.dataset.rv === q.right;
+  if (ok) review.ok++;
+  review.help.add([q.word], ok);
+  sfx(ok ? 'right' : 'wrong');
+  haptic(ok ? 'right' : 'wrong');
+  document.querySelectorAll('#rv-body [data-rv]').forEach((x) => {
+    x.disabled = true;
+    if (x.dataset.rv === q.right) x.classList.add('right');
+  });
+  if (!ok) b.classList.add('wrong');
+  setTimeout(() => { review.i++; renderReview(); }, ok ? 600 : 1200);
 }
 
 function homeStats() {

@@ -1,7 +1,7 @@
 // Script Course: learn to read a new script from zero, one short lesson a day.
 import { COURSES, courseDays } from '../course-data.js';
 import { buildLesson, lessonResult } from '../course-engine.js';
-import { $, store, esc, showHelp, toast } from '../ui.js';
+import { $, store, esc, toast, quickHelp, haptic } from '../ui.js';
 import { localDateKey, shuffle } from '../engine.js';
 import { answer as trackAnswer } from '../analytics.js';
 import { play } from '../sfx.js';
@@ -140,6 +140,7 @@ function onStepClick(e) {
 function record(ok, char) {
   run.total++;
   trackAnswer(ok);
+  haptic(ok ? 'right' : 'wrong');
   if (ok) {
     run.correct++;
     run.combo++;
@@ -237,14 +238,5 @@ function finishLesson() {
 }
 
 function help() {
-  showHelp('Script Course', `
-    <p>Learn to read ${esc(C.cfg.name)} from zero, in about <b>${courseDays(C.cfg.id)} short lessons</b>.</p>
-    <ul class="help-list">
-      <li><b>Meet</b> each letter with its sound and a real word. Tap 🔊 to hear it.</li>
-      <li><b>Pop</b> the right letter for a sound. Get 3 in a row for a combo!</li>
-      <li><b>Match</b> letters with their sounds, and <b>build</b> syllables from letters and vowel signs.</li>
-      <li><b>Read</b> real words at the end of the course.</li>
-      <li>Letters you find hard come back in later lessons. Get 7 out of 10 right to unlock the next lesson.</li>
-    </ul>
-    <p class="muted">One lesson a day is a good pace, because short daily practice helps memory. But you can go faster if you like.</p>`);
+  quickHelp('Script Course', [['👀', 'Meet each letter'], ['🫧', 'Pop, match and build'], ['📅', 'One short lesson a day']]);
 }

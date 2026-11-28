@@ -40,3 +40,23 @@ test('every word in Hindi, Kannada and Tamil gets a guide; Urdu gets none', () =
   }
   assert.equal(r('کتاب', ur, createScript(ur.script)), '');
 });
+
+import { withNativeMeanings, coverage } from '../js/meaning.js';
+import en from '../js/lang/en.js';
+import { emojiFor } from '../js/emoji.js';
+
+test('meanings in the player\'s first language, linked through English', () => {
+  const hiList = buildWordList(hi, H);
+  const taList = buildWordList(ta, T);
+  const out = withNativeMeanings(hiList, hi, ta, taList);
+  const dog = out.find((e) => e.word === 'कुत्ता');
+  assert.equal(dog.gloss, 'நாய்');
+  assert.equal(dog.glossEn, 'dog');
+  assert.ok(coverage(out) > 0.6, 'most Hindi words get a Tamil meaning');
+  assert.equal(emojiFor(dog), '🐕', 'pictures still found through English');
+  const keepEn = withNativeMeanings(hiList, hi, en, []);
+  assert.equal(keepEn.find((e) => e.word === 'कुत्ता').gloss, 'dog');
+  const enList = buildWordList(en, createScript(en.script));
+  const enForTamil = withNativeMeanings(enList, en, ta, taList);
+  assert.equal(enForTamil.find((e) => e.word === 'DOG').gloss, 'நாய்', 'English learners get meanings too');
+});

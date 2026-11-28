@@ -2,7 +2,10 @@
 import {
   evaluate, keyStates, tierFor, pickWord, dailyEntry, dailyNumber, localDateKey, shareGrid, BADGES, CORRECT,
 } from '../engine.js';
-import { $, store, toast, statCells, showHelp, showStats, showResult, gameUrl, esc } from '../ui.js';
+import {
+  $, store, toast, statCells, showHelp, showStats, showResult, gameUrl, esc, getDifficulty, bindDifficultyChip, haptic, tipsOnce,
+} from '../ui.js';
+import { effectiveLevel } from '../puzzles.js';
 
 const HINTS_START = 3;
 const WINS_PER_HINT = 3;
@@ -67,6 +70,7 @@ export default {
 
 function bind() {
   bound = true;
+  bindDifficultyChip($('g-diff'), () => C && mode === 'level' && startLevel(true));
   $('keyboard').addEventListener('click', (e) => {
     const b = e.target.closest('.key');
     if (b && !b.disabled) onKey(b.dataset.key);
@@ -85,17 +89,33 @@ function newGame(entry, tries, m, extra = {}) {
 function startLevel(forceNew = false) {
   mode = 'level';
   const saved = store.get(gameKey('level'), null);
-  if (!forceNew && saved && !saved.over && saved.level === progress.level) {
+  const diff = getDifficulty();
+  const tutorial = !progress.tutorialDone;
+  if (!forceNew && saved && !saved.over && saved.level === (tutorial ? 0 : progress.level) && (saved.diff || 'medium') === diff) {
     game = saved;
+  } else if (tutorial) {
+    // First time: an easy practice word with extra tries and one box already shown.
+    const tier = { lengths: [C.cfg.tiers[0].lengths[0]], tries: 8 };
+    const { entry } = pickWord(C.entries, tier, []);
+    game = newGame(entry, tier.tries, 'level', { level: 0, tutorial: true, diff, revealed: [0] });
+    saveGame();
   } else {
-    const tier = tierFor(progress.level, C.cfg.tiers);
-    const { entry, used } = pickWord(C.entries, tier, progress.used);
+    const base = tierFor(effectiveLevel(progress.level, diff), C.cfg.tiers);
+    const tries = Math.max(5, base.tries + (diff === 'easy' ? 1 : diff === 'hard' ? -1 : 0));
+    const { entry, used } = pickWord(C.entries, base, progress.used);
     progress.used = used;
     saveProgress();
-    game = newGame(entry, tier.tries, 'level', { level: progress.level });
+    game = newGame(entry, tries, 'level', { level: progress.level, diff });
     saveGame();
   }
   renderAll();
+  if (game.tutorial) {
+    tipsOnce('guess', [
+      { el: '#keyboard', text: 'Tap letters to fill the boxes, then Enter.' },
+      { el: '#board', text: 'Colours show how close you are. One box is already filled in grey for you.' },
+      { el: '#g-hint', text: 'Stuck? A hint shows one more box.' },
+    ]);
+  }
 }
 
 function startDaily() {
@@ -123,7 +143,7 @@ function renderAll() {
 
 function renderInfo() {
   const cat = C.cfg.categories[game.cat];
-  $('g-level').textContent = game.mode === 'daily' ? `Daily #${game.day}` : `Level ${game.level}`;
+  $('g-level').textContent = game.mode === 'daily' ? `Daily #${game.day}` : game.tutorial ? 'Tutorial' : `Level ${game.level}`;
   $('g-cat').textContent = cat ? cat.en : '';
   $('g-hints').textContent = progress.hints;
   $('g-hint').disabled = !canHint();
@@ -329,6 +349,7 @@ function submit() {
 }
 
 function shakeRow() {
+  haptic('wrong');
   const row = rowEl(game.guesses.length);
   if (!row) return;
   row.classList.remove('shake');
@@ -364,6 +385,7 @@ function useHint() {
 // ---------- results ----------
 function finish(won) {
   const notes = C.recordPlay('guess', { ok: won });
+  if (won) haptic('right');
   C.learn.add([game.word], won);
   if (game.mode === 'level') {
     const st = progress.stats;
@@ -373,7 +395,8 @@ function finish(won) {
       st.streak++;
       st.best = Math.max(st.best, st.streak);
       st.dist[game.guesses.length] = (st.dist[game.guesses.length] || 0) + 1;
-      progress.level++;
+      if (game.tutorial) progress.tutorialDone = true;
+      else progress.level++;
       if (st.won % WINS_PER_HINT === 0) {
         progress.hints++;
         notes.push('💡 +1 hint');
@@ -455,21 +478,14 @@ function stats() {
 function help() {
   const cfg = C.cfg;
   const ex = cfg.example;
-  const akshara = cfg.script.mode === 'akshara';
-  const unit = cfg.unitName;
   const rows = [
-    ['correct', ex.correct, `Right ${unit}, right place.`],
-    ['near', ex.near, 'Right consonant here, but a different vowel sign.'],
-    ['present', ex.present, cfg.useNear ? 'This consonant is in the word, in another box.' : 'This letter is in the word, in another box.'],
-    ['absent', ex.absent, 'Not in the word.'],
+    ['correct', ex.correct, 'Right place'],
+    ['near', ex.near, 'Right letter, other sign'],
+    ['present', ex.present, 'Somewhere else'],
+    ['absent', ex.absent, 'Not in word'],
   ].filter(([, text]) => text);
   showHelp('Guess the Word', `
-    <p>Guess the hidden word. The category at the top is your clue.</p>
-    <ul class="help-list">
-      <li>Each box holds one <b>${esc(unit)}</b>.${akshara ? ' Tap a consonant, then a vowel sign. The vowel letters are behind the <b>' + esc(cfg.keyboard.altLabel) + '</b> key.' : ''}</li>
-      <li>Press <b>Enter</b> to check your guess. The boxes change colour:</li>
-    </ul>
-    <div class="help-examples">${rows.map(([cls, text, desc]) => `<div class="help-example"><div class="tile ${cls}" style='font-family:${cfg.font}'>${esc(text)}</div><span>${desc}</span></div>`).join('')}</div>
-    <p>Win a level to go to the next one. Words get longer as you go. 💡 shows one box; you earn a new hint every 3 wins.</p>
-    <p class="muted">📅 gives one bonus word a day, the same for everyone.</p>`);
+    <div class="qh"><div class="qh-row"><span class="qh-e">⌨️</span><span>Type a word, tap <b>Enter</b></span></div></div>
+    <div class="help-examples compact">${rows.map(([cls, text, desc]) => `<div class="help-example"><div class="tile ${cls}" style='font-family:${cfg.font}'>${esc(text)}</div><span>${desc}</span></div>`).join('')}</div>
+    <div class="qh"><div class="qh-row"><span class="qh-e">💡</span><span>Stuck? Use a hint</span></div></div>`);
 }

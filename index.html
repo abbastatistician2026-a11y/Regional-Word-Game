@@ -18,6 +18,7 @@
   <!-- Icons: one small inline sprite instead of image files -->
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
     <defs>
+      <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
       <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
       <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9.3 9.3a2.8 2.8 0 1 1 3.9 2.6c-.8.4-1.2 1-1.2 1.8v.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="17.2" r="1.2" fill="currentColor"/></symbol>
       <symbol id="i-stats" viewBox="0 0 24 24"><path d="M5 20V11M12 20V4M19 20v-6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></symbol>
@@ -32,70 +33,57 @@
   <div id="app">
     <header class="topbar">
       <div class="side">
+        <button class="icon-btn" id="btn-menu" aria-label="Open menu" aria-controls="drawer" aria-expanded="false"><svg><use href="#i-menu"/></svg></button>
         <button class="icon-btn" id="btn-back" aria-label="Back to games" hidden><svg><use href="#i-back"/></svg></button>
-        <button class="icon-btn" id="btn-help" aria-label="How to play"><svg><use href="#i-help"/></svg></button>
       </div>
       <h1 id="title"><span class="brand"><img src="icons/logo.svg" alt="" width="26" height="26">Word Games <em>India</em></span></h1>
       <div class="side">
         <button class="icon-btn" id="btn-daily" aria-label="Daily bonus word" hidden><svg><use href="#i-calendar"/></svg></button>
-        <button class="icon-btn" id="btn-stats" aria-label="Statistics"><svg><use href="#i-stats"/></svg></button>
-        <button class="icon-btn" id="btn-settings" aria-label="Settings"><svg><use href="#i-settings"/></svg></button>
+        <button class="icon-btn" id="btn-help" aria-label="How to play" hidden><svg><use href="#i-help"/></svg></button>
+        <button class="icon-btn" id="btn-stats" aria-label="Statistics" hidden><svg><use href="#i-stats"/></svg></button>
+        <button class="streak-chip" id="btn-streak-chip" aria-label="Streak and daily goal">
+          <svg class="goal-ring" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15.5" class="ring-bg"/><circle cx="18" cy="18" r="15.5" class="ring-fg" id="goal-ring"/></svg>
+          <span class="chip-flame">🔥</span><b id="chip-streak">0</b>
+        </button>
       </div>
     </header>
 
-    <!-- Home -->
+    <!-- Home: games only -->
     <section id="view-home" class="view">
-      <button class="streak-banner" id="home-streak" aria-label="Your streak">
-        <span class="flame">🔥</span>
-        <span class="streak-text"><b id="home-streak-num">0</b> day streak<small id="home-streak-sub">Finish any puzzle today to start one</small></span>
-        <span class="freeze-count" id="home-freezes" title="Streak freezes">🧊 0</span>
-      </button>
-      <button class="cloud-chip" id="home-cloud" hidden></button>
-      <div class="home-lang">
-        <span class="muted">Word language</span>
-        <div class="chips" id="home-lang"></div>
-      </div>
-      <div class="cards">
-        <button class="card course-card" data-game="course" id="card-course" hidden>
+      <button class="lang-pill" id="home-lang-pill" aria-label="Change language"></button>
+      <div class="cards tiles">
+        <button class="card gtile wide course-card" data-game="course" id="card-course" hidden>
           <svg class="card-art" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 18c-6-5-15-6-24-5v36c9-1 18 0 24 5 6-5 15-6 24-5V13c-9-1-18 0-24 5z" fill="#e9eff7" stroke="#1e4f91" stroke-width="3" stroke-linejoin="round"/><path d="M32 18v36" stroke="#1e4f91" stroke-width="3"/><circle cx="20" cy="31" r="6" fill="#8fc0ff"/><path d="M38 28h11M38 35h11M38 42h8M14 42h11" stroke="#5a80b5" stroke-width="3" stroke-linecap="round"/></svg>
           <span class="card-name" id="course-card-name">Script Course</span>
-          <span class="card-desc" id="course-card-desc">New to this script? Learn to read it in a few short lessons.</span>
           <span class="card-level" id="card-level-course"></span>
           <span class="course-meter"><span id="course-meter"></span></span>
         </button>
-        <button class="card progress-card" data-game="insights">
-          <svg class="card-art" viewBox="0 0 64 64" aria-hidden="true"><rect x="6" y="6" width="52" height="52" rx="12" fill="#e9eff7"/><rect x="14" y="34" width="7" height="16" rx="3" fill="#8fa6c4"/><rect x="25" y="26" width="7" height="24" rx="3" fill="#5a80b5"/><rect x="36" y="20" width="7" height="30" rx="3" fill="#2d64ad"/><path d="M13 27l12-9 11 5 15-11" fill="none" stroke="#12305c" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          <span class="card-name">My Progress</span>
-          <span class="card-desc">See how you are learning, with simple charts and a “what if” planner.</span>
-          <span class="card-level" id="card-level-insights"></span>
-        </button>
-        <button class="card riddle-card-btn" data-game="riddle">
+        <button class="card gtile" data-game="riddle">
           <svg class="card-art" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="28" fill="#cfe0f7"/><path d="M24 25a8 8 0 1 1 11.5 7.2c-2.2 1.1-3.5 2.6-3.5 5v1.3" fill="none" stroke="#1e4f91" stroke-width="5" stroke-linecap="round"/><circle cx="32" cy="47" r="3.2" fill="#1e4f91"/></svg>
           <span class="card-name">Daily Riddle</span>
-          <span class="card-desc">One new riddle every day. Can you get it in one try?</span>
           <span class="card-level" id="card-level-riddle"></span>
         </button>
-        <button class="card" data-game="guess">
-          <svg class="card-art" viewBox="0 0 64 64" aria-hidden="true"><rect x="4" y="8" width="16" height="16" rx="3" fill="#538d4e"/><rect x="24" y="8" width="16" height="16" rx="3" fill="#c9b458"/><rect x="44" y="8" width="16" height="16" rx="3" fill="#787c7e"/><rect x="4" y="28" width="16" height="16" rx="3" fill="#538d4e"/><rect x="24" y="28" width="16" height="16" rx="3" fill="#538d4e"/><rect x="44" y="28" width="16" height="16" rx="3" fill="#3f7fd1"/><rect x="4" y="48" width="16" height="12" rx="3" fill="none" stroke="#a0a4a8" stroke-width="2"/><rect x="24" y="48" width="16" height="12" rx="3" fill="none" stroke="#a0a4a8" stroke-width="2"/><rect x="44" y="48" width="16" height="12" rx="3" fill="none" stroke="#a0a4a8" stroke-width="2"/></svg>
+        <button class="card gtile" data-game="memory">
+          <svg class="card-art" viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="10" width="22" height="30" rx="5" fill="#1e4f91" transform="rotate(-8 19 25)"/><rect x="30" y="14" width="24" height="32" rx="5" fill="#e9eff7" stroke="#8fa6c4" stroke-width="2" transform="rotate(7 42 30)"/><text x="42" y="37" font-size="16" text-anchor="middle" transform="rotate(7 42 30)">🐘</text></svg>
+          <span class="card-name">Memory Match</span>
+          <span class="card-level" id="card-level-memory"></span>
+        </button>
+        <button class="card gtile" data-game="guess">
+          <svg class="card-art" viewBox="0 0 64 64" aria-hidden="true"><rect x="4" y="8" width="16" height="16" rx="3" fill="#2e8a6a"/><rect x="24" y="8" width="16" height="16" rx="3" fill="#ad832b"/><rect x="44" y="8" width="16" height="16" rx="3" fill="#8892a2"/><rect x="4" y="28" width="16" height="16" rx="3" fill="#2e8a6a"/><rect x="24" y="28" width="16" height="16" rx="3" fill="#2e8a6a"/><rect x="44" y="28" width="16" height="16" rx="3" fill="#3d73bf"/><rect x="4" y="48" width="16" height="12" rx="3" fill="none" stroke="#a0a8b4" stroke-width="2"/><rect x="24" y="48" width="16" height="12" rx="3" fill="none" stroke="#a0a8b4" stroke-width="2"/><rect x="44" y="48" width="16" height="12" rx="3" fill="none" stroke="#a0a8b4" stroke-width="2"/></svg>
           <span class="card-name">Guess the Word</span>
-          <span class="card-desc">Find the hidden word in a few tries, with colour clues.</span>
           <span class="card-level" id="card-level-guess"></span>
         </button>
-        <button class="card" data-game="search">
-          <svg class="card-art" viewBox="0 0 64 64" aria-hidden="true"><rect x="4" y="4" width="56" height="56" rx="8" fill="none" stroke="#a0a4a8" stroke-width="2"/><g fill="#a0a4a8"><circle cx="16" cy="16" r="3"/><circle cx="32" cy="16" r="3"/><circle cx="48" cy="16" r="3"/><circle cx="16" cy="32" r="3"/><circle cx="48" cy="32" r="3"/><circle cx="16" cy="48" r="3"/><circle cx="32" cy="48" r="3"/></g><path d="M16 32h32" stroke="#e9c46a" stroke-width="11" stroke-linecap="round" opacity=".9"/><path d="M32 16l16 32" stroke="#8ecae6" stroke-width="11" stroke-linecap="round" opacity=".85"/><g fill="#1a1a1b"><circle cx="16" cy="32" r="3"/><circle cx="32" cy="32" r="3"/><circle cx="48" cy="32" r="3"/></g></svg>
+        <button class="card gtile" data-game="search">
+          <svg class="card-art" viewBox="0 0 64 64" aria-hidden="true"><rect x="4" y="4" width="56" height="56" rx="8" fill="none" stroke="#a0a8b4" stroke-width="2"/><g fill="#a0a8b4"><circle cx="16" cy="16" r="3"/><circle cx="32" cy="16" r="3"/><circle cx="48" cy="16" r="3"/><circle cx="16" cy="32" r="3"/><circle cx="48" cy="32" r="3"/><circle cx="16" cy="48" r="3"/><circle cx="32" cy="48" r="3"/></g><path d="M16 32h32" stroke="#9cc0ee" stroke-width="11" stroke-linecap="round" opacity=".9"/><path d="M32 16l16 32" stroke="#b9c4d2" stroke-width="11" stroke-linecap="round" opacity=".85"/><g fill="#12305c"><circle cx="16" cy="32" r="3"/><circle cx="32" cy="32" r="3"/><circle cx="48" cy="32" r="3"/></g></svg>
           <span class="card-name">Word Search</span>
-          <span class="card-desc">Drag across the grid to find every hidden word.</span>
           <span class="card-level" id="card-level-search"></span>
         </button>
-        <button class="card" data-game="connect">
-          <svg class="card-art" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="28" fill="#d3d6da" opacity=".55"/><path d="M32 13L49 42 15 42" fill="none" stroke="#3f7fd1" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="32" cy="13" r="8" fill="#3f7fd1"/><circle cx="49" cy="42" r="8" fill="#3f7fd1"/><circle cx="15" cy="42" r="8" fill="#fff" stroke="#a0a4a8" stroke-width="1.5"/></svg>
+        <button class="card gtile" data-game="connect">
+          <svg class="card-art" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="28" fill="#dbe3ee"/><path d="M32 13L49 42 15 42" fill="none" stroke="#3d73bf" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="32" cy="13" r="8" fill="#3d73bf"/><circle cx="49" cy="42" r="8" fill="#3d73bf"/><circle cx="15" cy="42" r="8" fill="#fff" stroke="#a0a8b4" stroke-width="1.5"/></svg>
           <span class="card-name">Word Connect</span>
-          <span class="card-desc">Join letters on the wheel to fill the crossword.</span>
           <span class="card-level" id="card-level-connect"></span>
         </button>
       </div>
-      <button class="wordbook-btn" id="btn-wordbook"><svg><use href="#i-book"/></svg><span><b>My Word Book</b><small id="wordbook-count">Words you meet, with meaning and pronunciation</small></span></button>
-      <footer class="home-footer">© <span id="year">2026</span> StatsTech · <a href="about.html">About</a> · <a href="privacy.html">Privacy</a></footer>
     </section>
 
     <!-- Script Course -->
@@ -149,10 +137,20 @@
             <input type="range" id="sim-days" min="7" max="90" step="1" value="30"></label>
           <div id="in-sim"></div>
           <p class="small" id="in-sim-note"></p>
-          <p class="legend-note small"><span class="lg-line"></span> most likely <span class="lg-band"></span> likely range</p>
+          <p class="legend-note small"><span class="lg-line"></span> likely <span class="lg-band"></span> range</p>
         </div>
-        <p class="muted small center in-foot">These are estimates from your own play, not promises or official test results. Tap <b>?</b> at the top to see how we estimate.</p>
+        <p class="muted small center in-foot">Estimates only · <a href="terms.html#estimates">How we estimate</a></p>
       </div>
+    </section>
+
+    <!-- Memory Match -->
+    <section id="view-memory" class="view game" hidden>
+      <div class="infobar">
+        <span class="level" id="m-level">Level 1</span>
+        <button class="diff-chip" id="m-diff"></button>
+        <span class="category" id="m-moves">Moves 0</span>
+      </div>
+      <div class="m-wrap"><div class="m-grid" id="m-grid"></div></div>
     </section>
 
     <!-- Daily Riddle -->
@@ -184,6 +182,7 @@
     <section id="view-guess" class="view game" hidden>
       <div class="infobar">
         <span class="level" id="g-level">Level 1</span>
+        <button class="diff-chip" id="g-diff"></button>
         <span class="category" id="g-cat"></span>
         <button class="hint-btn" id="g-hint" aria-label="Use a hint">💡 <span id="g-hints">3</span></button>
       </div>
@@ -195,6 +194,7 @@
     <section id="view-search" class="view game" hidden>
       <div class="infobar">
         <span class="level" id="s-level">Level 1</span>
+        <button class="diff-chip" id="s-diff"></button>
         <span class="category" id="s-cat"></span>
         <button class="hint-btn" id="s-hint" aria-label="Use a hint">💡 <span id="s-hints">3</span></button>
       </div>
@@ -211,6 +211,7 @@
     <section id="view-connect" class="view game" hidden>
       <div class="infobar">
         <span class="level" id="c-level">Level 1</span>
+        <button class="diff-chip" id="c-diff"></button>
         <span class="category" id="c-cat"></span>
         <button class="hint-btn" id="c-hint" aria-label="Use a hint">💡 <span id="c-hints">3</span></button>
       </div>
@@ -226,9 +227,50 @@
     <div id="toast" role="status" aria-live="polite"></div>
   </div>
 
+  <!-- Side menu -->
+  <div class="drawer-bg" id="drawer-bg" hidden></div>
+  <aside class="drawer" id="drawer" aria-label="Menu" aria-hidden="true" inert>
+    <button class="drawer-profile" id="profile-btn">
+      <span class="avatar" id="profile-avatar">🙂</span>
+      <span><b id="profile-name">Player</b><small id="profile-sub">Tap to add your name</small></span>
+    </button>
+    <div class="drawer-goal">
+      <div class="goal-head"><span>🎯 Daily goal</span><b id="goal-text">0 / 10 min</b></div>
+      <div class="segmented four" id="set-goal" role="radiogroup" aria-label="Daily goal">
+        <button role="radio" data-goal="5">5m</button><button role="radio" data-goal="10">10m</button><button role="radio" data-goal="15">15m</button><button role="radio" data-goal="20">20m</button>
+      </div>
+    </div>
+    <nav class="drawer-list">
+      <button class="drawer-item" id="home-streak"><span class="di-ico">🔥</span><span class="di-main">Streak<small id="home-streak-sub"></small></span><b id="home-streak-num">0</b><span class="di-pill" id="home-freezes">🧊 0</span></button>
+      <button class="drawer-item" data-go="insights"><span class="di-ico">📈</span><span class="di-main">My Progress<small id="card-level-insights"></small></span></button>
+      <button class="drawer-item" id="btn-wordbook"><span class="di-ico">📚</span><span class="di-main">My Word Book<small id="wordbook-count"></small></span></button>
+      <details class="drawer-fold" open>
+        <summary><span class="di-ico">🌐</span>Languages</summary>
+        <p class="fold-label">Learning</p>
+        <div class="chips" id="home-lang"></div>
+        <p class="fold-label">I speak <small>(meanings shown in)</small></p>
+        <div class="chips" id="native-chips"></div>
+      </details>
+      <button class="drawer-item" id="btn-settings"><span class="di-ico">⚙️</span><span class="di-main">Settings</span></button>
+      <button class="drawer-item" id="home-cloud" hidden></button>
+      <button class="drawer-item" id="btn-tour"><span class="di-ico">🧭</span><span class="di-main">Show me around</span></button>
+      <button class="drawer-item" id="btn-help-home"><span class="di-ico">❓</span><span class="di-main">How to play</span></button>
+    </nav>
+    <p class="drawer-links"><a href="about.html">About</a> · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · <a href="contact.html">Contact</a></p>
+    <p class="drawer-foot">Word Games India · © 2026 StatsTech</p>
+  </aside>
+
+  <!-- Coach marks for the first-time tour -->
+  <div class="coach" id="coach" hidden>
+    <div class="coach-hole" id="coach-hole"></div>
+    <div class="coach-tip" id="coach-tip"><p id="coach-text"></p><div class="coach-btns"><button class="link-btn" id="coach-skip">Skip</button><button class="primary" id="coach-next">Next</button></div></div>
+  </div>
+
   <dialog id="dlg-lang">
-    <h2>Choose a language</h2>
-    <p class="muted">The puzzle words will be in this language. You can change it any time.</p>
+    <h2>Welcome! 👋</h2>
+    <p class="lang-q">I speak</p>
+    <div class="chips" id="native-buttons"></div>
+    <p class="lang-q">I want to learn</p>
     <div class="lang-buttons" id="lang-buttons"></div>
     <button class="link-btn" id="lang-signin" hidden>☁️ Played before? Sign in with Google to get your progress back</button>
   </dialog>
@@ -303,8 +345,25 @@
     <button class="close" data-close aria-label="Close">✕</button>
     <h2>My Word Book</h2>
     <p class="muted center" id="words-sub"></p>
-    <input class="search-input" id="words-filter" type="search" placeholder="Search words or meanings" autocomplete="off">
+    <button class="primary big review-btn" id="btn-review">🔁 Review fading words</button>
+    <input class="search-input" id="words-filter" type="search" placeholder="Search" autocomplete="off">
     <div class="learn-list" id="words-list"></div>
+  </dialog>
+
+  <dialog id="dlg-profile">
+    <button class="close" data-close aria-label="Close">✕</button>
+    <div class="avatar big" id="profile-avatar-big">🙂</div>
+    <label class="name-field">Your name
+      <input id="profile-input" maxlength="24" autocomplete="nickname" placeholder="Type your name">
+    </label>
+    <div class="stat-row" id="profile-stats"></div>
+    <button class="primary big" id="profile-save">Save</button>
+  </dialog>
+
+  <dialog id="dlg-review">
+    <button class="close" data-close aria-label="Close">✕</button>
+    <div class="in-bar"><span id="rv-bar"></span></div>
+    <div class="rv-body" id="rv-body"></div>
   </dialog>
 
   <dialog id="dlg-feedback">
@@ -332,15 +391,15 @@
   <dialog id="dlg-script">
     <div class="remind-art" aria-hidden="true" id="script-art">अ</div>
     <h2 id="script-q">Can you read this script?</h2>
-    <p class="center muted" id="script-text"></p>
-    <button class="primary big" id="script-learn">I'm new: teach me the letters</button>
-    <button class="secondary big-sec" id="script-know">I can read it: let's play</button>
+    <p class="center muted" id="script-text" hidden></p>
+    <button class="primary big" id="script-learn">📖 Teach me</button>
+    <button class="secondary big-sec" id="script-know">✅ I can read it</button>
   </dialog>
 
   <dialog id="dlg-remind">
     <div class="remind-art" aria-hidden="true">🔔</div>
-    <h2>Get your daily riddle?</h2>
-    <p class="center">We can remind you when a new riddle is ready and before your 🔥 streak runs out. You can change this any time in Settings.</p>
+    <h2>Daily reminders?</h2>
+    <p class="center muted">New riddle and streak reminders.</p>
     <button class="primary big" id="remind-1">Yes, once a day</button>
     <button class="secondary big-sec" id="remind-3">Yes, up to 3 a day</button>
     <button class="link-btn" id="remind-no">No thanks</button>
@@ -363,7 +422,7 @@
     <h2>Settings</h2>
     <div class="account" id="acct" hidden>
       <div id="acct-out">
-        <p class="acct-why">☁️ Sign in to save your progress, streaks and badges, and carry on from any phone or computer.</p>
+        <p class="acct-why">☁️ Save progress on any device</p>
         <button class="google-btn" id="btn-google">
           <svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
           Sign in with Google
@@ -404,7 +463,7 @@
     </div>
     <label class="setting"><span>Sound effects</span><input type="checkbox" id="set-sounds"></label>
     <label class="setting"><span>High contrast colours</span><input type="checkbox" id="set-contrast"></label>
-    <label class="setting research"><span>Help research<small>Share anonymous daily totals (minutes, levels, accuracy) so StatsTech can improve how the game helps people learn. No name, email or words you type. Off unless you turn it on.</small></span><input type="checkbox" id="set-research"></label>
+    <label class="setting research"><span>Help research<small>Share anonymous daily totals. <a href="privacy.html">Details</a></small></span><input type="checkbox" id="set-research"></label>
     <div class="setting"><span>Reset progress in this language</span><button id="btn-reset" class="danger">Reset</button></div>
     <p class="links"><a href="about.html">About</a> · <a href="privacy.html">Privacy</a> · <a href="contact.html">Contact</a> · <a href="delete-account.html">Delete data</a> · <a href="terms.html">Terms</a></p>
     <p class="muted center small">Word Games India · © 2026 StatsTech</p>
