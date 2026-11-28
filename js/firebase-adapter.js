@@ -1,0 +1,69 @@
+// Connects the sync engine (js/sync.js) to Firebase Authentication (Google sign-in)
+// and Cloud Firestore. The Firebase SDK is loaded from Google's CDN only when cloud
+// save is turned on in js/firebase-config.js, so players who never sign in download nothing extra.
+const VERSION = '11.10.0';
+const CDN = `https://www.gstatic.com/firebasejs/${VERSION}`;
+
+export async function createFirebaseAdapter(config) {
+  const [appMod, authMod, fsMod] = await Promise.all([
+    import(`${CDN}/firebase-app.js`),
+    import(`${CDN}/firebase-auth.js`),
+    import(`${CDN}/firebase-firestore.js`),
+  ]);
+  const { initializeApp } = appMod;
+  const {
+    getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult,
+    signOut, onAuthStateChanged, deleteUser,
+  } = authMod;
+  const { getFirestore, doc, getDoc, setDoc, deleteDoc, onSnapshot } = fsMod;
+
+  const app = initializeApp(config);
+  const auth = getAuth(app);
+  const db = getFirestore(app);
+  getRedirectResult(auth).catch(() => {});
+  const ref = (uid) => doc(db, 'players', uid);
+
+  return {
+    onUser(cb) {
+      onAuthStateChanged(auth, (u) => cb(u ? {
+        uid: u.uid, name: u.displayName || '', email: u.email || '', photo: u.photoURL || '',
+      } : null));
+    },
+    async signIn() {
+      const provider = new GoogleAuthProvider();
+      provider.setCustomParameters({ prompt: 'select_account' });
+      try {
+        await signInWithPopup(auth, provider);
+      } catch (e) {
+        const code = e && e.code;
+        if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') return;
+        if (code === 'auth/popup-blocked' || code === 'auth/operation-not-supported-in-this-environment') {
+          await signInWithRedirect(auth, provider);
+          return;
+        }
+        throw e;
+      }
+    },
+    signOut: () => signOut(auth),
+    async load(uid) {
+      const snap = await getDoc(ref(uid));
+      return snap.exists() ? snap.data() : null;
+    },
+    save(uid, data) {
+      return setDoc(ref(uid), { data: data.data, times: data.times, updatedAt: Date.now() });
+    },
+    watch(uid, cb) {
+      return onSnapshot(ref(uid), (snap) => {
+        if (snap.exists() && !snap.metadata.hasPendingWrites) cb(snap.data());
+      }, () => {});
+    },
+    async remove(uid) {
+      await deleteDoc(ref(uid));
+      try {
+        await deleteUser(auth.currentUser); // also removes the sign-in record
+      } catch {
+        await signOut(auth); // Firebase asks for a recent sign-in to delete the account; data is gone anyway
+      }
+    },
+  };
+}

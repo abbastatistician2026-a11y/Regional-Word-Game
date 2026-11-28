@@ -21,6 +21,36 @@ All puzzles are generated from the word lists, so a new language works in every 
 
 The logic is in `js/streaks.js` (tested in `tests/streaks.test.mjs`); the image is drawn in `js/card.js`.
 
+## Google sign-in and cloud save
+
+Sign-in is **optional**: everyone can still play straight away without an account. Signing in with Google saves all progress (levels, stats, streaks, freezes, hints and settings for every language) to the cloud and keeps it in sync on every device.
+
+- Changes upload about 2 seconds after they happen, and immediately when the app is closed or comes back online.
+- Changes made on another device arrive live.
+- On a new phone, players can sign in from the first screen to get their progress back.
+- If the phone and the account both already have progress, the player chooses which to keep.
+- Each saved item records when it last changed, and the newer copy wins.
+- **Settings → Delete my cloud data** removes the cloud copy (required by app stores).
+
+It uses **Firebase** (Google's free backend for apps), so the game can stay a static site with no server. Until it is set up, the sign-in buttons stay hidden and the game works exactly as before.
+
+### Setting it up (about 15 minutes, free)
+
+1. Go to https://console.firebase.google.com, choose **Create a project**, and give it a name such as `word-games`. Google Analytics is optional.
+2. In the project, choose **Build → Authentication → Get started**, then **Sign-in method → Google → Enable**. Pick a support email and save.
+3. Still in Authentication, open **Settings → Authorized domains** and add your site's domain, for example `yourname.github.io` (and later your custom domain).
+4. Choose **Build → Firestore Database → Create database**. Pick a location near your players (for India, `asia-south1` in Mumbai) and start in **production mode**.
+5. Open the **Rules** tab, replace everything with the contents of `firestore.rules` from this repository, and select **Publish**. These rules let each player read and write only their own save.
+6. Open **Project settings** (the gear icon), and under **Your apps** choose the web icon `</>`. Register an app (no hosting needed) and copy the `firebaseConfig` object.
+7. Paste it into `js/firebase-config.js` in place of `null`, as the comment there shows. Commit and push.
+8. Bump `VERSION` in `sw.js` so installed copies pick up the change.
+
+The config values are not secret; they only identify your project. Security comes from the rules in step 5.
+
+The free Spark plan allows 50,000 reads and 20,000 writes a day. Each player usually needs a few dozen per day, which covers several hundred daily players. Watch the usage in the Firebase console as you grow.
+
+**Code:** `js/sync.js` (merge and sync logic, tested in `tests/sync.test.mjs`), `js/firebase-adapter.js` (Firebase calls), `js/cloud-ui.js` (buttons and dialogs), `firestore.rules` (security).
+
 ## Guess the Word features
 
 - Unlimited levels. Words don't repeat until the whole list has been played, and they get longer as levels rise.

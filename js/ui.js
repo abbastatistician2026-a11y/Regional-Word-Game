@@ -1,6 +1,11 @@
 // Shared UI helpers used by the app shell and every game.
 export const $ = (id) => document.getElementById(id);
 
+const storeListeners = [];
+/** Get told whenever a saved key changes (used by cloud sync). */
+export const onStoreChange = (fn) => storeListeners.push(fn);
+const changed = (key) => storeListeners.forEach((fn) => fn(key));
+
 export const store = {
   get(key, fallback) {
     try {
@@ -13,10 +18,14 @@ export const store = {
   set(key, value) {
     try {
       localStorage.setItem(key, JSON.stringify(value));
+      changed(key);
     } catch { /* storage full or blocked: the game still works for this visit */ }
   },
   remove(key) {
-    try { localStorage.removeItem(key); } catch { /* ignore */ }
+    try {
+      localStorage.removeItem(key);
+      changed(key);
+    } catch { /* ignore */ }
   },
 };
 

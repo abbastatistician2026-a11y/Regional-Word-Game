@@ -1,10 +1,11 @@
 // Offline support: cache the whole app, serve from cache, refresh in the background.
 // Bump VERSION whenever files change so players get the update.
-const VERSION = 'rwg-v3';
+const VERSION = 'rwg-v4';
 const FILES = [
   './', './index.html', './about.html', './privacy.html', './contact.html',
   './css/style.css', './js/app.js', './js/engine.js',
-  './js/ui.js', './js/puzzles.js', './js/streaks.js', './js/card.js', './js/games/guess.js', './js/games/search.js', './js/games/connect.js',
+  './js/ui.js', './js/puzzles.js', './js/streaks.js', './js/card.js',
+  './js/sync.js', './js/cloud-ui.js', './js/firebase-config.js', './js/firebase-adapter.js', './js/games/guess.js', './js/games/search.js', './js/games/connect.js',
   './js/lang/en.js', './js/lang/kn.js', './js/lang/ta.js', './js/lang/ur.js',
   './manifest.json', './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png',
 ];

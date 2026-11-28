@@ -4,6 +4,7 @@ import {
   normalizeStreaks, reconcile, recordPlay, overallStreak, gameStreak, recentDays, STREAK_BADGES,
 } from './streaks.js';
 import { drawCard, canvasToBlob } from './card.js';
+import { initCloud } from './cloud-ui.js';
 import { $, store, toast, statCells, showStats, showHelp, bindResultDialog } from './ui.js';
 import en from './lang/en.js';
 import kn from './lang/kn.js';
@@ -40,11 +41,30 @@ function init() {
     route();
     $('dlg-lang').showModal();
   }
+  initCloud({ onRemoteChange: refreshFromStorage });
   window.addEventListener('hashchange', route);
   window.addEventListener('resize', () => active && active.onResize && active.onResize());
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   }
+}
+
+/** Progress arrived from the cloud (sign-in on a new phone, or another device played). */
+function refreshFromStorage() {
+  const fresh = store.get('rwg:settings', {});
+  for (const k of Object.keys(settings)) delete settings[k];
+  Object.assign(settings, fresh);
+  settings.seen = settings.seen || {};
+  streaks = normalizeStreaks(store.get('rwg:streaks', null));
+  applyTheme();
+  if (settings.lang && LANGS[settings.lang]) {
+    loadLanguage(settings.lang);
+    if ($('dlg-lang').open) $('dlg-lang').close();
+  }
+  // Reload the open game from storage, so old in-memory progress cannot overwrite the synced copy.
+  if (active && lang) mountGame(active.id);
+  else renderHome();
+  toast('☁️ Progress synced');
 }
 
 function applyTheme() {
