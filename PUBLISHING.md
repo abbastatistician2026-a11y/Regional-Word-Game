@@ -75,7 +75,7 @@ Everything to paste is in `play-store/listing.md`; images are in `play-store/ima
 
 | Form | Answer |
 |---|---|
-| Privacy policy | `https://YOUR-DOMAIN/privacy.html` |
+| Privacy policy | `https://YOUR-DOMAIN/privacy.html` (Terms of Use: `/terms.html`) |
 | App access | All functionality is available without special access (sign-in is optional) |
 | Ads | **No** (change to Yes the day you add ads) |
 | Content rating (IARC) | Category: Game, puzzle. No violence, sexuality, language, drugs or gambling. Users cannot chat with each other. Share buttons only open the phone's share menu. Expect **Everyone / 3+** |
@@ -91,7 +91,8 @@ Everything to paste is in `play-store/listing.md`; images are in `play-store/ima
 |---|---|---|---|---|
 | Personal info → Name, Email address | Yes, only if the player signs in | No | Account management | Yes |
 | Personal info → User IDs | Yes, only if signed in | No | Account management, app functionality | Yes |
-| App activity → Other actions (game progress, levels, streaks) | Yes, only if signed in | No | App functionality | Yes |
+| App activity → Other actions (game progress, levels, streaks, learning statistics, Word Book) | Yes, only if signed in | No | App functionality | Yes |
+| App activity → App interactions (anonymous daily totals: minutes, levels, answers) | Yes, only if "Help research" is on | No | Analytics | Yes |
 | App info and performance | No | – | – | – |
 | Device or other IDs → push token | Yes, only if reminders are on | No | App functionality (reminders) | Yes |
 | Messages / other user content → feedback comments | Yes, only if sent | No | Analytics (improving the app) | Yes |
@@ -100,7 +101,7 @@ Also declare: data is **encrypted in transit** (HTTPS), and users **can request 
 
 ## 6. Pre-launch checks ☐
 
-Already tested in this repository (see "Quality checks" in README.md). Before each release, check on a real Android phone:
+Already tested in this repository (see "Quality checks" in README.md). For the cost and timeline of every step, see **docs/NEXT-STEPS-AND-COSTS.md**. Before each release, check on a real Android phone:
 
 - ☐ The app opens with **no browser bar** (asset links working).
 - ☐ All four games play in all five languages; Hindi, Kannada and Tamil text shows correctly (no boxes).

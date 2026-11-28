@@ -56,8 +56,21 @@
         <div class="chips" id="home-lang"></div>
       </div>
       <div class="cards">
+        <button class="card course-card" data-game="course" id="card-course" hidden>
+          <svg class="card-art" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 18c-6-5-15-6-24-5v36c9-1 18 0 24 5 6-5 15-6 24-5V13c-9-1-18 0-24 5z" fill="#e9eff7" stroke="#1e4f91" stroke-width="3" stroke-linejoin="round"/><path d="M32 18v36" stroke="#1e4f91" stroke-width="3"/><circle cx="20" cy="31" r="6" fill="#8fc0ff"/><path d="M38 28h11M38 35h11M38 42h8M14 42h11" stroke="#5a80b5" stroke-width="3" stroke-linecap="round"/></svg>
+          <span class="card-name" id="course-card-name">Script Course</span>
+          <span class="card-desc" id="course-card-desc">New to this script? Learn to read it in a few short lessons.</span>
+          <span class="card-level" id="card-level-course"></span>
+          <span class="course-meter"><span id="course-meter"></span></span>
+        </button>
+        <button class="card progress-card" data-game="insights">
+          <svg class="card-art" viewBox="0 0 64 64" aria-hidden="true"><rect x="6" y="6" width="52" height="52" rx="12" fill="#e9eff7"/><rect x="14" y="34" width="7" height="16" rx="3" fill="#8fa6c4"/><rect x="25" y="26" width="7" height="24" rx="3" fill="#5a80b5"/><rect x="36" y="20" width="7" height="30" rx="3" fill="#2d64ad"/><path d="M13 27l12-9 11 5 15-11" fill="none" stroke="#12305c" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span class="card-name">My Progress</span>
+          <span class="card-desc">See how you are learning, with simple charts and a “what if” planner.</span>
+          <span class="card-level" id="card-level-insights"></span>
+        </button>
         <button class="card riddle-card-btn" data-game="riddle">
-          <svg class="card-art" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="28" fill="#ffd166"/><path d="M24 25a8 8 0 1 1 11.5 7.2c-2.2 1.1-3.5 2.6-3.5 5v1.3" fill="none" stroke="#3b2a8a" stroke-width="5" stroke-linecap="round"/><circle cx="32" cy="47" r="3.2" fill="#3b2a8a"/></svg>
+          <svg class="card-art" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="28" fill="#cfe0f7"/><path d="M24 25a8 8 0 1 1 11.5 7.2c-2.2 1.1-3.5 2.6-3.5 5v1.3" fill="none" stroke="#1e4f91" stroke-width="5" stroke-linecap="round"/><circle cx="32" cy="47" r="3.2" fill="#1e4f91"/></svg>
           <span class="card-name">Daily Riddle</span>
           <span class="card-desc">One new riddle every day. Can you get it in one try?</span>
           <span class="card-level" id="card-level-riddle"></span>
@@ -83,6 +96,63 @@
       </div>
       <button class="wordbook-btn" id="btn-wordbook"><svg><use href="#i-book"/></svg><span><b>My Word Book</b><small id="wordbook-count">Words you meet, with meaning and pronunciation</small></span></button>
       <footer class="home-footer">© <span id="year">2026</span> StatsTech · <a href="about.html">About</a> · <a href="privacy.html">Privacy</a></footer>
+    </section>
+
+    <!-- Script Course -->
+    <section id="view-course" class="view game" hidden>
+      <div id="co-home" class="co-home">
+        <h2 id="co-title">Learn to read</h2>
+        <p class="muted" id="co-sub"></p>
+        <div class="in-bar"><span id="co-progress"></span></div>
+        <div class="co-map" id="co-map"></div>
+      </div>
+      <div id="co-player" class="co-player" hidden>
+        <div class="co-top">
+          <button class="icon-btn" id="co-quit" aria-label="Leave lesson">✕</button>
+          <div class="in-bar co-barwrap"><span id="co-bar"></span></div>
+          <span class="co-combo" id="co-combo"></span>
+        </div>
+        <div class="co-step" id="co-step"></div>
+      </div>
+    </section>
+
+    <!-- My Progress -->
+    <section id="view-insights" class="view game" hidden>
+      <div class="in-wrap">
+        <div class="in-panel" id="in-summary"></div>
+        <div id="in-cards"></div>
+        <div class="in-panel">
+          <h3>Time spent playing</h3>
+          <div id="in-time"></div>
+          <p class="muted small" id="in-time-note"></p>
+        </div>
+        <div class="in-panel">
+          <h3>Your speed</h3>
+          <div class="chips small-chips" id="in-pace-games">
+            <button class="chip-btn" data-game="guess">Guess the Word</button>
+            <button class="chip-btn" data-game="search">Word Search</button>
+            <button class="chip-btn" data-game="connect">Word Connect</button>
+          </div>
+          <div id="in-pace"></div>
+          <p class="muted small" id="in-pace-note"></p>
+        </div>
+        <div class="in-panel">
+          <h3>How well you remember</h3>
+          <div id="in-memory"></div>
+          <div id="in-review" class="learn-list"></div>
+        </div>
+        <div class="in-panel">
+          <h3>What if I keep playing?</h3>
+          <label class="sim-row"><span>Time each day</span><b id="sim-min-v"></b>
+            <input type="range" id="sim-min" min="5" max="60" step="5" value="15"></label>
+          <label class="sim-row"><span>For how long</span><b id="sim-days-v"></b>
+            <input type="range" id="sim-days" min="7" max="90" step="1" value="30"></label>
+          <div id="in-sim"></div>
+          <p class="small" id="in-sim-note"></p>
+          <p class="legend-note small"><span class="lg-line"></span> most likely <span class="lg-band"></span> likely range</p>
+        </div>
+        <p class="muted small center in-foot">These are estimates from your own play, not promises or official test results. Tap <b>?</b> at the top to see how we estimate.</p>
+      </div>
     </section>
 
     <!-- Daily Riddle -->
@@ -259,6 +329,14 @@
     </div>
   </dialog>
 
+  <dialog id="dlg-script">
+    <div class="remind-art" aria-hidden="true" id="script-art">अ</div>
+    <h2 id="script-q">Can you read this script?</h2>
+    <p class="center muted" id="script-text"></p>
+    <button class="primary big" id="script-learn">I'm new: teach me the letters</button>
+    <button class="secondary big-sec" id="script-know">I can read it: let's play</button>
+  </dialog>
+
   <dialog id="dlg-remind">
     <div class="remind-art" aria-hidden="true">🔔</div>
     <h2>Get your daily riddle?</h2>
@@ -324,9 +402,11 @@
       </div>
       <small class="muted" id="reminder-note"></small>
     </div>
+    <label class="setting"><span>Sound effects</span><input type="checkbox" id="set-sounds"></label>
     <label class="setting"><span>High contrast colours</span><input type="checkbox" id="set-contrast"></label>
+    <label class="setting research"><span>Help research<small>Share anonymous daily totals (minutes, levels, accuracy) so StatsTech can improve how the game helps people learn. No name, email or words you type. Off unless you turn it on.</small></span><input type="checkbox" id="set-research"></label>
     <div class="setting"><span>Reset progress in this language</span><button id="btn-reset" class="danger">Reset</button></div>
-    <p class="links"><a href="about.html">About</a> · <a href="privacy.html">Privacy</a> · <a href="contact.html">Contact</a> · <a href="delete-account.html">Delete data</a></p>
+    <p class="links"><a href="about.html">About</a> · <a href="privacy.html">Privacy</a> · <a href="contact.html">Contact</a> · <a href="delete-account.html">Delete data</a> · <a href="terms.html">Terms</a></p>
     <p class="muted center small">Word Games India · © 2026 StatsTech</p>
   </dialog>
 

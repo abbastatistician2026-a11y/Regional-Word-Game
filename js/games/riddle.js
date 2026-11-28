@@ -91,7 +91,7 @@ function answer(i) {
   }
   p.today = { date: today, choice: i, correct };
   store.set(stateKey(C.cfg.id), p);
-  const notes = C.recordPlay('riddle');
+  const notes = C.recordPlay('riddle', { ok: correct });
   C.learn.add(riddle.explain);
   render();
   if (notes.length) toast(notes.join('  '), 2500);

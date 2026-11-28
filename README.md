@@ -5,6 +5,21 @@
 Three free word games with unlimited levels: **Guess the Word**, **Word Search** and **Word Connect**. The menus are in English; only the puzzle words are in the chosen language: **Hindi, Kannada, Tamil, Urdu or English**.
 It is one static page (HTML, CSS, JavaScript) with no server, no database and no login, so it runs on GitHub Pages for free and works offline.
 
+## A language-learning game
+
+Word Games India is built for people who want to **learn or improve** Tamil, Hindi, Kannada, Urdu or English through play:
+
+- **Script Course** (`js/course-data.js`, `js/course-engine.js`, `js/games/course.js`): learn a script from zero in short daily lessons (Hindi 10, Kannada 10, Tamil 9, Urdu 7). Activities are Meet, Pop the sound, Match pairs, Build syllables and Read real words. Weak letters come back for review. You need 70% to unlock the next lesson. New players are asked "Can you read this script?" when they choose a language.
+- **My Progress** (`js/games/insights.js`, `js/stats-model.js`, `js/charts.js`):
+  - active play time (counted only while playing), speed per level, sessions, and accuracy;
+  - a per-word memory model (forgetting curve with a spaced-practice boost);
+  - plain-English insight cards that appear only when there is enough data;
+  - a "what if" planner using a bootstrap simulation, shown as a likely range.
+- **Careful wording:** every number is an estimate with a range, and there is no statistics jargon on screen. A test blocks words like "guaranteed", "certain" or "100%". See `terms.html` §2.
+- **Research (opt-in):** anonymous daily totals help StatsTech calibrate the models (see docs/NEXT-STEPS-AND-COSTS.md).
+
+New to app development? Read **[docs/HOW-THIS-APP-WAS-BUILT.md](docs/HOW-THIS-APP-WAS-BUILT.md)**. For launch steps and costs, see **[docs/NEXT-STEPS-AND-COSTS.md](docs/NEXT-STEPS-AND-COSTS.md)**.
+
 ## Quick links
 
 - **[PUBLISHING.md](PUBLISHING.md)**: step-by-step Google Play release, including the policy forms, Data safety answers, closed testing, and ads and ad-free plans.
@@ -48,14 +63,14 @@ npm test
 node tools/check-words.mjs
 ```
 
-- **Unit tests:** 33 tests covering scripts, scoring, puzzle generators, a year of riddles in every language, streaks, cloud sync and pronunciation.
+- **Unit tests:** 46 tests covering scripts, scoring, puzzle generators, a year of riddles in every language, every Script Course lesson, the statistics models and their wording, streaks, cloud sync and pronunciation.
 - **Level variety:** a test confirms 500 different Word Search levels in every language, at least 300 different Word Connect puzzles in levels 1–500, and no repeated words.
 - **Browser tests** (Playwright, run during development): every game in every language played to the end; themes; reminders; offline start; cloud sync across three phones.
 - **Lighthouse** (Google's audit) on the last check: Accessibility 100, Best Practices 100, SEO 100 on every page, and Performance 90+ (GitHub Pages compression and caching improve it further).
 
 ## Size
 
-The whole app (all five languages and four games) is about **130 KB** compressed, with no images except three small app icons. Fonts come from the phone, icons are inline SVG, and audio uses the phone's voice. After the first visit it works offline.
+The whole app (all five languages and four games) is about **175 KB** compressed, with no images except three small app icons. Fonts come from the phone, icons are inline SVG, and audio uses the phone's voice. After the first visit it works offline.
 
 ## Games
 

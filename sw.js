@@ -3,7 +3,7 @@
 // Caching is network-first: when online, players always get the newest files (no version bump
 // needed after an update); when offline, the saved copy is used. VERSION only needs changing
 // if the list of files below changes.
-const VERSION = 'wgi-v6';
+const VERSION = 'wgi-v7';
 const STATE_CACHE = 'rwg-state';
 const STATE_URL = './__rwg_state';
 const NETWORK_TIMEOUT = 3500;
@@ -11,8 +11,8 @@ const FILES = [
   './', './index.html', './about.html', './privacy.html', './contact.html', './delete-account.html',
   './css/style.css', './js/app.js', './js/engine.js', './js/ui.js', './js/puzzles.js', './js/streaks.js',
   './js/card.js', './js/sync.js', './js/learn.js', './js/feedback.js', './js/notify.js', './js/riddles.js',
-  './js/app-config.js', './js/cloud-ui.js', './js/firebase-config.js', './js/firebase-adapter.js', './js/page.js',
-  './js/games/guess.js', './js/games/search.js', './js/games/connect.js', './js/games/riddle.js',
+  './js/app-config.js', './js/analytics.js', './js/stats-model.js', './js/charts.js', './js/sfx.js', './js/course-data.js', './js/course-engine.js', './terms.html', './js/cloud-ui.js', './js/firebase-config.js', './js/firebase-adapter.js', './js/page.js',
+  './js/games/guess.js', './js/games/search.js', './js/games/connect.js', './js/games/riddle.js', './js/games/course.js', './js/games/insights.js',
   './js/lang/en.js', './js/lang/hi.js', './js/lang/kn.js', './js/lang/ta.js', './js/lang/ur.js',
   './manifest.json', './icons/icon.svg', './icons/logo.svg', './icons/icon-192.png', './icons/icon-512.png',
 ];

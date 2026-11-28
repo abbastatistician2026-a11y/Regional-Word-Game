@@ -4,11 +4,17 @@
 Word Games India
 
 **Short description** (max 80 characters):
-Relaxing word puzzles in Hindi, Kannada, Tamil, Urdu & English. Learn as you play.
+Learn to read Tamil, Hindi, Kannada & Urdu with calm, fun word games.
 
 **Full description** (max 4000 characters):
 
-Word Games India brings calm, beautiful word puzzles in your own language: हिन्दी, ಕನ್ನಡ, தமிழ், اردو and English. Menus are in simple English, so anyone can play, and every word teaches you something.
+Word Games India turns language learning into calm, satisfying play: தமிழ், हिन्दी, ಕನ್ನಡ, اردو and English. Never read the script before? Start with the Script Course. Already can? Jump into the games. Menus are in simple English, and every word teaches you something.
+
+📖 SCRIPT COURSE FOR COMPLETE BEGINNERS
+Learn to read a new script in about 7–10 short daily lessons. Meet each letter with its sound and a real word, pop floating letter bubbles, match pairs, build syllables, and read your first real words. Letters you find hard come back for review.
+
+📈 MY PROGRESS: YOUR LEARNING, IN SIMPLE CHARTS
+See your real playing time, your speed, and about how many words you likely remember (always shown with a likely range). Try the “what if” planner: if you play 15 minutes a day for 30 days, where might you be? Built by StatsTech, a data-to-insights company. Estimates only, never promises.
 
 🧩 DAILY RIDDLE
 A new riddle every day. Find the meaning, spot the odd one out or fill in the missing part. One try, so think carefully!

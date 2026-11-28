@@ -19,9 +19,18 @@ import guess from './games/guess.js';
 import search from './games/search.js';
 import connect from './games/connect.js';
 import riddle from './games/riddle.js';
+import course from './games/course.js';
+import insights from './games/insights.js';
+import { touch, setPlaying, levelDone, practiseWords, reloadAnalytics, getAnalytics } from './analytics.js';
+import { memorySummary } from './stats-model.js';
+import { courseDays } from './course-data.js';
+import { setSounds } from './sfx.js';
+import { submitResearchToCloud } from './cloud-ui.js';
 
-const LANGS = { en, hi, kn, ta, ur };
+const LANGS = { ta, en, hi, kn, ur }; // Tamil first
 const GAMES = { riddle, guess, search, connect };
+// Screens that are opened like games but are not level-based games.
+const VIEWS = { ...GAMES, course, insights };
 
 const settings = store.get('rwg:settings', {});
 settings.seen = settings.seen || {};
@@ -48,7 +57,10 @@ function learnHelpers() {
       const i = info(word);
       return [i.word, i.roman, i.gloss].filter(Boolean).join(' · ');
     },
-    add: (words) => addToWordBook(store, cfg.id, words),
+    add: (words, ok = true) => {
+      addToWordBook(store, cfg.id, words);
+      practiseWords(store, cfg.id, words, ok);
+    },
   };
 }
 
@@ -97,7 +109,9 @@ function init() {
     route();
     $('dlg-lang').showModal();
   }
+  setSounds(settings.sounds !== false);
   initCloud({ onRemoteChange: refreshFromStorage });
+  setTimeout(() => shareResearch().catch(() => {}), 6000);
   window.addEventListener('hashchange', route);
   window.addEventListener('resize', () => active && active.onResize && active.onResize());
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
@@ -112,6 +126,7 @@ function refreshFromStorage() {
   Object.assign(settings, fresh);
   settings.seen = settings.seen || {};
   streaks = normalizeStreaks(store.get('rwg:streaks', null));
+  reloadAnalytics();
   applyTheme();
   if (settings.lang && LANGS[settings.lang]) {
     loadLanguage(settings.lang);
@@ -142,7 +157,7 @@ function applyTheme() {
   });
   document.body.classList.toggle('dark', dark);
   document.body.classList.toggle('contrast', !!settings.contrast);
-  document.querySelector('meta[name="theme-color"]').content = dark ? '#14161f' : '#f7f5f0';
+  document.querySelector('meta[name="theme-color"]').content = dark ? '#0e1521' : '#f3f6fa';
   $('set-contrast').checked = !!settings.contrast;
 }
 
@@ -183,6 +198,7 @@ function setLanguage(id) {
   if (active) mountGame(active.id);
   else renderHome();
   if (!first) toast(`Words are now in ${LANGS[id].name}`);
+  askAboutScript(id);
 }
 
 function loadLanguage(id) {
@@ -195,7 +211,7 @@ function loadLanguage(id) {
 
 function route() {
   const id = location.hash.slice(1);
-  if (GAMES[id] && lang) mountGame(id);
+  if (VIEWS[id] && lang) mountGame(id);
   else showHome();
 }
 
@@ -206,6 +222,7 @@ function showView(name) {
 function showHome() {
   if (active) active.unmount();
   active = null;
+  setPlaying(false);
   showView('home');
   $('title').innerHTML = BRAND_HTML;
   $('btn-back').hidden = true;
@@ -220,6 +237,7 @@ function renderHome() {
   for (const g of Object.values(GAMES)) {
     $(`card-level-${g.id}`).textContent = lang ? `${lang.cfg.name} · ${g.cardLabel ? 'Riddle ' : 'Level '}${g.levelOf(lang.cfg.id)}` : '';
   }
+  renderLearningCards();
   const count = lang ? store.get(wordBookKey(lang.cfg.id), []).length : 0;
   $('wordbook-count').textContent = count
     ? `${count} ${lang.cfg.name} word${count === 1 ? '' : 's'} with meaning and pronunciation`
@@ -228,11 +246,18 @@ function renderHome() {
 
 function mountGame(id) {
   if (active) active.unmount();
-  active = GAMES[id];
+  active = VIEWS[id];
   showView(id);
   $('title').textContent = active.name;
   $('btn-back').hidden = false;
-  active.mount({ ...lang, settings, recordPlay: (game) => playedToday(game), learn: learnHelpers() });
+  setPlaying(!active.notPlay);
+  active.mount({
+    ...lang,
+    settings,
+    recordPlay: (game, meta) => playedToday(game, meta),
+    learn: learnHelpers(),
+    streak: () => overallStreak(streaks, localDateKey()),
+  });
   if (!settings.seen[id]) {
     settings.seen[id] = true;
     saveSettings();
@@ -258,6 +283,8 @@ function bind() {
   $('btn-stats').addEventListener('click', () => (active ? active.stats() : homeStats()));
   $('btn-settings').addEventListener('click', () => {
     renderReminderSetting();
+    $('set-sounds').checked = settings.sounds !== false;
+    $('set-research').checked = !!settings.research;
     $('dlg-settings').showModal();
   });
   $('btn-daily').addEventListener('click', () => active && active.toggleDaily && active.toggleDaily());
@@ -272,6 +299,29 @@ function bind() {
     if (d.id === 'dlg-lang') d.addEventListener('cancel', (e) => { if (!lang) e.preventDefault(); });
   });
   $('home-streak').addEventListener('click', openStreak);
+  // Count active play time: every tap or key press in the app.
+  document.addEventListener('pointerdown', touch, { passive: true });
+  document.addEventListener('keydown', touch, { passive: true });
+  $('script-learn').addEventListener('click', () => {
+    $('dlg-script').close();
+    location.hash = 'course';
+  });
+  $('script-know').addEventListener('click', () => {
+    settings.scriptKnown = { ...(settings.scriptKnown || {}), [lang.cfg.id]: true };
+    saveSettings();
+    $('dlg-script').close();
+    renderHome();
+  });
+  $('set-sounds').addEventListener('change', (e) => {
+    settings.sounds = e.target.checked;
+    setSounds(settings.sounds);
+    saveSettings();
+  });
+  $('set-research').addEventListener('change', (e) => {
+    settings.research = e.target.checked;
+    saveSettings();
+    if (settings.research) toast('Thank you! Only anonymous daily totals are shared.');
+  });
   $('btn-wordbook').addEventListener('click', openWordBook);
   // Any element with data-say speaks its word (result screens, word lists, found words).
   document.addEventListener('click', (e) => {
@@ -335,7 +385,8 @@ function checkStreaksOnOpen() {
 }
 
 /** Called by a game when a puzzle is finished. Returns lines for the result screen. */
-function playedToday(game) {
+function playedToday(game, meta = {}) {
+  levelDone(game, meta);
   settings.finished = (settings.finished || 0) + 1;
   saveSettings();
   if (shouldAskFeedback(settings)) feedbackDue = true;
@@ -499,6 +550,67 @@ function renderReminderSetting() {
   $('reminder-note').textContent = !ok ? 'Reminders need the installed app.'
     : freq === 3 ? 'Morning riddle, an afternoon break and an evening streak reminder. Skipped once you have played.'
       : freq === 1 ? 'One reminder each morning when the new riddle is ready.' : '';
+}
+
+// ---------- learning: script course, progress cards, research ----------
+function askAboutScript(id) {
+  const days = courseDays(id);
+  const known = (settings.scriptKnown || {})[id];
+  const started = store.get(`rwg:${id}:course`, null);
+  if (!days || known || started) return;
+  const cfg = LANGS[id];
+  $('script-art').textContent = { hi: 'अ', kn: 'ಅ', ta: 'அ', ur: 'ا' }[id] || 'A';
+  $('script-art').style.fontFamily = cfg.font;
+  $('script-q').textContent = `Can you read ${cfg.name} script?`;
+  $('script-text').textContent = `If not, no problem! Our Script Course teaches you the letters in about ${days} short lessons, about 5–10 minutes a day, with fun games instead of drills.`;
+  setTimeout(() => { if (!document.querySelector('dialog[open]')) $('dlg-script').showModal(); }, 300);
+}
+
+function renderLearningCards() {
+  const card = $('card-course');
+  if (!lang) {
+    card.hidden = true;
+    $('card-level-insights').textContent = '';
+    return;
+  }
+  const id = lang.cfg.id;
+  const days = courseDays(id);
+  card.hidden = !days;
+  if (days) {
+    const p = course.progressOf(id);
+    $('course-card-name').textContent = p.done ? `${lang.cfg.name} Script Course ✓` : `Learn to read ${lang.cfg.name}`;
+    $('course-card-desc').textContent = p.done ? 'Course complete. Replay any lesson to keep the letters fresh.'
+      : p.lesson ? 'Keep going: one short lesson a day.' : `Never read ${lang.cfg.name} before? Start here: ${days} short, fun lessons.`;
+    $('card-level-course').textContent = p.done ? 'All lessons complete' : `Lesson ${p.lesson + 1} of ${days}`;
+    $('course-meter').style.width = `${(p.lesson / days) * 100}%`;
+    // Put the course first while it is in progress or new to the player.
+    card.classList.toggle('featured', !p.done && !(settings.scriptKnown || {})[id]);
+  }
+  const mem = memorySummary(store.get(`rwg:${id}:memory`, {}), Date.now() / 86400000);
+  $('card-level-insights').textContent = mem.met ? `About ${Math.round(mem.expected)} ${lang.cfg.name} words remembered` : 'Play a little to see your progress';
+}
+
+/** If the player opted in, share anonymous daily totals for finished days (never today). */
+async function shareResearch() {
+  if (!settings.research) return;
+  const a = getAnalytics();
+  const today = localDateKey();
+  const sent = new Set(settings.researchSent || []);
+  if (!settings.installId) {
+    settings.installId = Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, '0')).join('');
+  }
+  const todo = Object.entries(a.days).filter(([k, d]) => k < today && !sent.has(k) && d.ms > 0).slice(-7);
+  for (const [day, d] of todo) {
+    const ok = await submitResearchToCloud({
+      install: settings.installId, day, lang: lang ? lang.cfg.id : '', minutes: Math.round(d.ms / 60000),
+      levels: Object.values(d.levels || {}).reduce((s, n) => s + n, 0), answers: d.answers || 0,
+      correct: d.correct || 0, newWords: d.newWords || 0,
+    }).catch(() => false);
+    if (!ok) break;
+    sent.add(day);
+  }
+  settings.researchSent = [...sent].slice(-60);
+  saveSettings();
 }
 
 function homeHelp() {

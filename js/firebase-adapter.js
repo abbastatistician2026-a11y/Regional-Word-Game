@@ -57,6 +57,10 @@ export async function createFirebaseAdapter(config) {
         if (snap.exists() && !snap.metadata.hasPendingWrites) cb(snap.data());
       }, () => {});
     },
+    /** Anonymous daily learning totals, only from players who opted in. Doc ID = install + day. */
+    submitResearch(row) {
+      return setDoc(doc(db, 'research', `${row.install}_${row.day}`), { ...row, createdAt: serverTimestamp() });
+    },
     /** Push addresses for reminders. Only the sender (with admin rights) can read them. */
     savePushSub(id, data, merge) {
       return setDoc(doc(db, 'pushSubs', id), { ...data, updatedAt: serverTimestamp() }, { merge });

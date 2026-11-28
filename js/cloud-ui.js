@@ -20,6 +20,13 @@ export async function deletePushSubscription(id) {
   return true;
 }
 
+/** Anonymous daily totals for research (only if the player turned on "Help research"). */
+export async function submitResearchToCloud(row) {
+  if (!cloudAdapter || !cloudAdapter.submitResearch) return false;
+  await cloudAdapter.submitResearch(row);
+  return true;
+}
+
 /** Save a feedback entry in the cloud, if cloud is set up. Returns true if sent. */
 export async function submitFeedbackToCloud(entry) {
   if (!cloudAdapter || !cloudAdapter.submitFeedback) return false;

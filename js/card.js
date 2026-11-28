@@ -33,9 +33,9 @@ export function drawCard(canvas, data) {
 
   // Background
   const bg = ctx.createLinearGradient(0, 0, W * 0.4, H);
-  bg.addColorStop(0, '#1d1145');
-  bg.addColorStop(0.55, '#5b1640');
-  bg.addColorStop(1, '#c2410c');
+  bg.addColorStop(0, '#0c2246');
+  bg.addColorStop(0.55, '#1e4f91');
+  bg.addColorStop(1, '#7d93b1');
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, W, H);
 
@@ -51,7 +51,7 @@ export function drawCard(canvas, data) {
   ctx.globalAlpha = 1;
 
   // Header: coloured tiles + app name
-  const tiles = ['#ffffff', '#ffd166', '#ffffff', '#7bd389'];
+  const tiles = ['#ffffff', '#8fc0ff', '#dfe6ef', '#b9c4d2'];
   tiles.forEach((c, k) => {
     ctx.fillStyle = c;
     rr(ctx, W / 2 - 130 + k * 66, 70, 56, 56, 10);
@@ -80,7 +80,7 @@ export function drawCard(canvas, data) {
   ctx.fillText(String(data.current), W / 2, 760);
   ctx.shadowBlur = 0;
   ctx.font = `800 54px ${FONT}`;
-  ctx.fillStyle = '#ffd59e';
+  ctx.fillStyle = '#cfe2ff';
   ctx.fillText('DAY STREAK', W / 2, 835);
 
   // Best + freezes
@@ -106,7 +106,7 @@ export function drawCard(canvas, data) {
     ctx.fillStyle = '#ffffff';
     ctx.font = `800 52px ${FONT}`;
     ctx.fillText(`🔥 ${g.streak}`, cx, py + 130);
-    ctx.fillStyle = '#ffd59e';
+    ctx.fillStyle = '#cfe2ff';
     ctx.font = `700 32px ${FONT}`;
     ctx.fillText(g.sub, cx, py + 185);
   });
