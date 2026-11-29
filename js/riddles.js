@@ -1,5 +1,6 @@
 // Daily Riddle generator. Pure functions: the same date and language always give the same riddle.
-import { seededRandom, shuffle, hashString } from './engine.js';
+import { seededRandom, shuffle } from './engine.js';
+import { CLUES } from './riddle-clues.js';
 
 // Classic riddles for English (original wording). Each: question, answer, three wrong answers.
 export const ENGLISH_RIDDLES = [
@@ -43,96 +44,91 @@ export function riddleNumber(dateKey) {
 
 const article = (word) => (/^[aeiou]/i.test(word) ? 'an' : 'a');
 
+/** English meaning of an entry (English words are their own meaning). */
+function enOf(e, english) {
+  const g = (e.glossEn !== undefined ? e.glossEn : e.gloss) || (english ? e.word : '');
+  return String(g).toLowerCase().trim();
+}
+// Exact meaning only: "kite (bird)" must not get the paper-kite clue.
+const clueOf = (e, english) => CLUES[enOf(e, english)] || null;
+
 /**
- * Returns { kind, prompt, show?, showRoman?, options: [{ text, isWord }], answer: index, explain: [words], cat }
- * `explain` lists words to show afterwards with meaning and pronunciation.
+ * Returns { kind, prompt, show?, options: [{ text, isWord }], answer: index, explain: [words], cat }.
+ * Riddles should be guessable but need thought:
+ *  - clue: a short riddle; choose the right word (in the language being learned) from four
+ *  - missing: a word with one piece hidden; the wrong pieces look almost the same
+ *  - classic and unscramble (English only)
  */
 export function makeRiddle(cfg, entries, dateKey) {
   const rand = seededRandom(`${cfg.id}:riddle:${dateKey}`);
   const english = cfg.id === 'en';
-  const kinds = english ? ['classic', 'odd', 'classic', 'unscramble'] : ['reverse', 'meaning', 'odd', 'missing'];
-  const kind = kinds[hashString(`${cfg.id}${dateKey}`) % kinds.length];
-  const byCat = {};
-  for (const e of entries) (byCat[e.cat] = byCat[e.cat] || []).push(e);
+  const n = riddleNumber(dateKey);
+  const schedule = english
+    ? ['clue', 'classic', 'clue', 'unscramble', 'clue', 'classic', 'clue']
+    : ['clue', 'clue', 'missing', 'clue', 'clue', 'missing', 'clue'];
+  const kind = schedule[((n % 7) + 7) % 7];
   const pick = (arr) => arr[Math.floor(rand() * arr.length)];
-  const withGloss = entries.filter((e) => e.gloss && e.units.length >= 2);
+  const build = { clue: clueRiddle, missing: missingRiddle, classic: classicRiddle, unscramble: unscrambleRiddle }[kind];
+  return build({ cfg, entries, english, rand, pick, n }) || clueRiddle({ cfg, entries, english, rand, pick, n });
+}
 
-  const finish = (r, correct, wrong) => {
-    const options = shuffle([correct, ...wrong], rand);
-    return { ...r, kind, options, answer: options.indexOf(correct) };
-  };
+function finish(rand, base, correct, wrong) {
+  const options = shuffle([correct, ...wrong], rand);
+  return { ...base, options, answer: options.indexOf(correct) };
+}
 
-  if (kind === 'classic') {
-    const n = ENGLISH_RIDDLES.length;
-    const [q, a, wrong] = ENGLISH_RIDDLES[((riddleNumber(dateKey) % n) + n) % n];
-    const opts = shuffle([a, ...wrong], rand);
-    return { kind, prompt: q, options: opts.map((t) => ({ text: t })), answer: opts.indexOf(a), explain: [], cat: null };
-  }
+function clueRiddle({ entries, english, rand, pick }) {
+  const withClue = entries.filter((e) => clueOf(e, english));
+  if (withClue.length < 4) return null;
+  const target = pick(withClue);
+  const clue = clueOf(target, english);
+  const meaning = enOf(target, english);
+  // Wrong answers: different meanings and different clues (so only one word fits).
+  const ok = (e) => e.word !== target.word && enOf(e, english) !== meaning && clueOf(e, english) !== clue;
+  const seen = new Set([meaning]);
+  const uniq = (list) => list.filter((e) => ok(e) && !seen.has(enOf(e, english)) && seen.add(enOf(e, english)));
+  const same = uniq(shuffle(entries.filter((e) => e.cat === target.cat), rand)).slice(0, 2);
+  const other = uniq(shuffle(entries.filter((e) => e.cat !== target.cat && e.units.length >= 2), rand)).slice(0, 3 - same.length);
+  const wrong = [...same, ...other];
+  if (wrong.length < 3) return null;
+  return finish(rand, { kind: 'clue', prompt: clue, ask: 'Which word is it?', explain: [target.word, ...wrong.map((e) => e.word)], cat: target.cat },
+    { text: target.word, isWord: true }, wrong.map((e) => ({ text: e.word, isWord: true })));
+}
 
-  if (kind === 'unscramble') {
-    const pool = entries.filter((e) => e.units.length >= 5 && e.units.length <= 6);
-    const target = pick(pool);
-    let letters = shuffle(target.units, rand);
-    if (letters.join('') === target.word) letters = [...letters].reverse();
-    const same = shuffle(pool.filter((e) => e.units.length === target.units.length && e.word !== target.word), rand).slice(0, 3);
-    const r = finish({ prompt: `Unscramble these letters to find ${article(cfg.categories[target.cat].en)} ${cfg.categories[target.cat].en.toLowerCase()} word:`, show: letters.join(' '), explain: [target.word], cat: target.cat },
-      { text: target.word, isWord: true }, same.map((e) => ({ text: e.word, isWord: true })));
-    return r;
-  }
+function missingRiddle({ entries, rand, pick }) {
+  const pool = entries.filter((e) => e.gloss && e.units.length >= 3);
+  if (!pool.length) return null;
+  const target = pick(pool);
+  const hole = Math.floor(rand() * target.units.length);
+  const right = target.units[hole];
+  const words = new Set(entries.map((e) => e.word));
+  const first = Array.from(right)[0];
+  const all = [...new Set(entries.flatMap((e) => e.units))].filter((u) => u !== right
+    && !words.has(target.units.map((x, i) => (i === hole ? u : x)).join('')));
+  // Look-alikes first: pieces that start with the same letter (same consonant, other vowel sign).
+  const alike = shuffle(all.filter((u) => Array.from(u)[0] === first), rand);
+  const rest = shuffle(all.filter((u) => Array.from(u)[0] !== first), rand);
+  const wrong = [...alike, ...rest].slice(0, 3);
+  if (wrong.length < 3) return null;
+  const shown = target.units.map((u, i) => (i === hole ? '＿' : u)).join(' ');
+  return finish(rand, { kind: 'missing', prompt: `Which piece completes the word for “${target.gloss}”?`, show: shown, explain: [target.word], cat: target.cat },
+    { text: right, isWord: true }, wrong.map((u) => ({ text: u, isWord: true })));
+}
 
-  if (kind === 'odd') {
-    const cats = Object.keys(byCat).filter((c) => byCat[c].length >= 6);
-    const catA = pick(cats);
-    // Related categories (a bird among animals) would make the "odd" word arguable.
-    const RELATED = [['animals', 'birds', 'insects'], ['food', 'produce'], ['family', 'people'], ['home', 'places'], ['feelings', 'school']];
-    const group = RELATED.find((g) => g.includes(catA)) || [catA];
-    const catB = pick(cats.filter((c) => !group.includes(c)));
-    const three = shuffle(byCat[catA], rand).slice(0, 3);
-    const odd = pick(byCat[catB]);
-    const label = cfg.categories[catA].en;
-    return finish(
-      { prompt: `Three of these words are “${label}”. Which one is the odd one out?`, explain: [odd.word, ...three.map((e) => e.word)], cat: catA },
-      { text: odd.word, isWord: true }, three.map((e) => ({ text: e.word, isWord: true })),
-    );
-  }
+function classicRiddle({ rand, n }) {
+  const k = ENGLISH_RIDDLES.length;
+  const [q, a, wrong] = ENGLISH_RIDDLES[((n % k) + k) % k];
+  const opts = shuffle([a, ...wrong], rand);
+  return { kind: 'classic', prompt: q, options: opts.map((t) => ({ text: t })), answer: opts.indexOf(a), explain: [], cat: null };
+}
 
-  if (kind === 'missing') {
-    const pool = withGloss.filter((e) => e.units.length >= 3);
-    const target = pick(pool);
-    const hole = 1 + Math.floor(rand() * (target.units.length - 1));
-    const right = target.units[hole];
-    const words = new Set(entries.map((e) => e.word));
-    // Wrong pieces must not accidentally spell another real word.
-    const allUnits = [...new Set(entries.flatMap((e) => e.units))].filter((u) => u !== right
-      && !words.has(target.units.map((x, i) => (i === hole ? u : x)).join('')));
-    const wrong = shuffle(allUnits, rand).slice(0, 3);
-    const shown = target.units.map((u, i) => (i === hole ? '＿' : u)).join(' ');
-    return finish(
-      { prompt: `Fill in the missing part. The word means “${target.gloss}”.`, show: shown, explain: [target.word], cat: target.cat },
-      { text: right, isWord: true }, wrong.map((u) => ({ text: u, isWord: true })),
-    );
-  }
-
-  const target = pick(withGloss);
-  const others = (byCat[target.cat] || []).filter((e) => e.gloss && e.gloss !== target.gloss && e.word !== target.word);
-  // Fillers must have different meanings from the answer and from each other, so there is
-  // exactly one right answer (some words share a meaning, e.g. ಗುರು and ಶಿಕ್ಷಕ = teacher).
-  const distinct = (list) => {
-    const seen = new Set([target.gloss]);
-    return list.filter((e) => !seen.has(e.gloss) && seen.add(e.gloss));
-  };
-  let fillers = distinct(shuffle(others, rand));
-  if (fillers.length < 3) fillers = distinct(shuffle([...others, ...withGloss], rand));
-  fillers = fillers.slice(0, 3);
-  if (kind === 'meaning') {
-    return finish(
-      { prompt: `Which ${cfg.name} word means “${target.gloss}”?`, explain: [target.word, ...fillers.map((e) => e.word)], cat: target.cat },
-      { text: target.word, isWord: true }, fillers.map((e) => ({ text: e.word, isWord: true })),
-    );
-  }
-  // reverse: what does this word mean?
-  return finish(
-    { prompt: 'What does this word mean?', show: target.word, showIsWord: true, explain: [target.word], cat: target.cat },
-    { text: target.gloss }, fillers.map((e) => ({ text: e.gloss })),
-  );
+function unscrambleRiddle({ cfg, entries, rand, pick }) {
+  const pool = entries.filter((e) => e.units.length >= 5 && e.units.length <= 6);
+  if (pool.length < 4) return null;
+  const target = pick(pool);
+  let letters = shuffle(target.units, rand);
+  if (letters.join('') === target.word) letters = [...letters].reverse();
+  const same = shuffle(pool.filter((e) => e.units.length === target.units.length && e.word !== target.word), rand).slice(0, 3);
+  return finish(rand, { kind: 'unscramble', prompt: `Unscramble the letters to find ${article(cfg.categories[target.cat].en)} ${cfg.categories[target.cat].en.toLowerCase()} word.`, show: letters.join(' '), explain: [target.word], cat: target.cat },
+    { text: target.word, isWord: true }, same.map((e) => ({ text: e.word, isWord: true })));
 }

@@ -156,7 +156,7 @@
     <!-- Daily Riddle -->
     <section id="view-riddle" class="view game" hidden>
       <div class="infobar">
-        <span class="level" id="r-num">Riddle #1</span>
+        <span class="level" id="r-num">Today's riddle</span>
         <span class="category" id="r-cat"></span>
         <span class="r-streak" id="r-streak"></span>
       </div>
@@ -164,7 +164,9 @@
         <div class="riddle-card">
           <p class="riddle-q" id="r-q"></p>
           <p class="riddle-show" id="r-show" hidden></p>
+          <p class="riddle-ask muted center" id="r-ask" hidden></p>
           <div class="riddle-options" id="r-options"></div>
+          <button class="secondary r-hint" id="r-hint">💡 50/50 hint</button>
         </div>
         <div class="riddle-after" id="r-after" hidden>
           <p class="riddle-verdict" id="r-verdict"></p>
@@ -460,6 +462,15 @@
         <button role="radio" data-freq="3">Up to 3 a day</button>
       </div>
       <small class="muted" id="reminder-note"></small>
+    </div>
+    <div class="setting column">
+      <span>Voice for words</span>
+      <div class="segmented" id="set-voice" role="radiogroup" aria-label="Voice for words">
+        <button role="radio" data-voice="kid">🧒 Child-like</button>
+        <button role="radio" data-voice="clear">🐢 Slow &amp; clear</button>
+        <button role="radio" data-voice="natural">🗣️ Natural</button>
+      </div>
+      <button class="secondary small-btn" id="voice-test">🔊 Try it</button>
     </div>
     <label class="setting"><span>Sound effects</span><input type="checkbox" id="set-sounds"></label>
     <label class="setting"><span>High contrast colours</span><input type="checkbox" id="set-contrast"></label>

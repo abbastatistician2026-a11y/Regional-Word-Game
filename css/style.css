@@ -695,6 +695,10 @@ body.dark .card-level { color: var(--accent-text); }
   border: 2px solid var(--border); background: var(--bg); border-radius: 16px; padding: 14px; font-size: 1.15rem; font-weight: 600;
   transition: transform .1s var(--ease), border-color .2s, background-color .2s;
 }
+.riddle-ask { margin: -4px 0 12px; font-size: .95rem; }
+.r-hint { display: block; margin: 14px auto 0; padding: 8px 16px; font-size: .9rem; }
+.r-hint:disabled { opacity: .55; }
+.r-opt.gone { display: none; }
 .r-opt:active { transform: scale(.98); }
 .r-opt:disabled { cursor: default; opacity: .7; }
 .r-opt.right { border-color: var(--correct); background: var(--correct); color: #fff; opacity: 1; }
@@ -969,3 +973,4 @@ body.dark .co-bubble { background: radial-gradient(circle at 30% 25%, #4a5e7e, #
 #native-buttons { justify-content: center; }
 .fold-label { margin: 6px 0 2px 40px; font-size: .8rem; font-weight: 700; color: var(--muted); }
 .fold-label small { font-weight: 500; }
+.small-btn { align-self: flex-start; margin-top: 8px; padding: 6px 14px; font-size: .9rem; }

@@ -5,7 +5,7 @@ import {
 } from './streaks.js';
 import { drawCard, canvasToBlob } from './card.js';
 import { initCloud } from './cloud-ui.js';
-import { romanize, speak, addToWordBook, wordBookKey } from './learn.js';
+import { romanize, speak, addToWordBook, wordBookKey, setVoiceStyle, preloadClips } from './learn.js';
 import { shouldAskFeedback, openFeedback } from './feedback.js';
 import APP from './app-config.js';
 import { setReminders, saveStateForWorker, markPlayedToday, supported as remindersSupported } from './notify.js';
@@ -70,6 +70,21 @@ function learnHelpers() {
   };
 }
 
+function renderVoiceSetting() {
+  const v = settings.voice || 'kid';
+  document.querySelectorAll('#set-voice button').forEach((b) => {
+    b.classList.toggle('active', b.dataset.voice === v);
+    b.setAttribute('aria-checked', String(b.dataset.voice === v));
+  });
+}
+
+// Says a short word from the language being learned, so the player can compare voices.
+function testVoice() {
+  if (!lang) return;
+  const sample = lang.entries.find((e) => e.units && e.units.length >= 2 && e.units.length <= 4) || lang.entries[0];
+  if (sample) sayWord(sample.word, lang.cfg.id);
+}
+
 function sayWord(text, langId) {
   const cfg = LANGS[langId];
   if (!cfg) return;
@@ -116,6 +131,7 @@ function init() {
     $('dlg-lang').showModal();
   }
   setSounds(settings.sounds !== false);
+  setVoiceStyle(settings.voice || 'kid');
   initCloud({ onRemoteChange: refreshFromStorage });
   setTimeout(() => shareResearch().catch(() => {}), 6000);
   window.addEventListener('hashchange', route);
@@ -245,6 +261,7 @@ function loadLanguage(id) {
   const nativeList = native.id === cfg.id ? [] : buildWordList(native, createScript(native.script));
   const entries = withNativeMeanings(buildWordList(cfg, script), cfg, native, nativeList);
   lang = { cfg, script, entries, byWord: new Map(entries.map((e) => [e.word, e])) };
+  preloadClips(cfg.id);
   document.querySelectorAll('[data-native]').forEach((b) => b.classList.toggle('active', b.dataset.native === native.id));
   document.querySelectorAll('[data-lang]').forEach((b) => b.classList.toggle('active', b.dataset.lang === id));
 }
@@ -326,6 +343,7 @@ function bind() {
     closeDrawer();
     renderReminderSetting();
     $('set-sounds').checked = settings.sounds !== false;
+    renderVoiceSetting();
     $('set-research').checked = !!settings.research;
     $('dlg-settings').showModal();
   });
@@ -415,6 +433,16 @@ function bind() {
   });
   $('st-share').addEventListener('click', shareCard);
   $('st-download').addEventListener('click', downloadCard);
+  $('set-voice').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-voice]');
+    if (!b) return;
+    settings.voice = b.dataset.voice;
+    saveSettings();
+    setVoiceStyle(settings.voice);
+    renderVoiceSetting();
+    testVoice();
+  });
+  $('voice-test').addEventListener('click', testVoice);
   $('set-theme').addEventListener('click', (e) => {
     const b = e.target.closest('[data-theme]');
     if (!b) return;

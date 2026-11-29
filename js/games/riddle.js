@@ -1,5 +1,5 @@
 // Game 4: Daily Riddle. One riddle a day per language, the same for everyone, one try.
-import { makeRiddle, riddleNumber } from '../riddles.js';
+import { makeRiddle } from '../riddles.js';
 import { localDateKey } from '../engine.js';
 import { $, store, statCells, showStats, gameUrl, esc, wordRow, timeToMidnight, toast, quickHelp, haptic } from '../ui.js';
 
@@ -18,9 +18,10 @@ export default {
   levelOf: (langId) => {
     const p = load(langId);
     const done = p.today && p.today.date === localDateKey();
-    return done ? `#${riddleNumber(localDateKey())} done ✓` : `#${riddleNumber(localDateKey())} ready`;
+    if (!done) return 'ready';
+    return p.today.correct ? 'solved ✓' : 'missed';
   },
-  // The home card shows "Riddle #12 ready" instead of a level number.
+  // The home card shows "Riddle ready" instead of a level number.
   cardLabel: true,
   mount(ctx) {
     C = ctx;
@@ -41,6 +42,7 @@ function bind() {
     const b = e.target.closest('button[data-i]');
     if (b && C) answer(Number(b.dataset.i));
   });
+  $('r-hint').addEventListener('click', useHint);
   $('r-share').addEventListener('click', share);
   $('r-whatsapp').addEventListener('click', () => {
     if (C) window.open(`https://wa.me/?text=${encodeURIComponent(shareText())}`, '_blank', 'noopener');
@@ -52,10 +54,18 @@ function render() {
   riddle = makeRiddle(C.cfg, C.entries, today);
   const p = load(C.cfg.id);
   const done = p.today && p.today.date === today ? p.today : null;
-  $('r-num').textContent = `Riddle #${riddleNumber(today)}`;
+  $('r-num').textContent = "Today's riddle";
   $('r-cat').textContent = C.cfg.name;
   $('r-streak').textContent = p.streak ? `🎯 ${p.streak}` : '';
   $('r-q').textContent = riddle.prompt;
+  $('r-ask').textContent = riddle.ask || '';
+  $('r-ask').hidden = !riddle.ask;
+  // 50/50 hint: once a day, hides two wrong answers (chosen the same way for everyone).
+  const hinted = !done && p.hint === today ? hintHides() : [];
+  const hintBtn = $('r-hint');
+  hintBtn.hidden = !!done;
+  hintBtn.disabled = p.hint === today;
+  hintBtn.textContent = p.hint === today ? '💡 Hint used' : '💡 50/50 hint';
   const show = $('r-show');
   show.hidden = !riddle.show;
   show.textContent = riddle.show || '';
@@ -64,14 +74,32 @@ function render() {
   show.classList.toggle('word', !!riddle.showIsWord || riddle.kind === 'missing' || riddle.kind === 'unscramble');
   $('r-options').innerHTML = riddle.options.map((o, i) => {
     let cls = 'r-opt';
+    if (hinted.includes(i)) cls += ' gone';
     if (done) {
       if (i === riddle.answer) cls += ' right';
       else if (i === done.choice) cls += ' wrong';
     }
     const font = o.isWord ? ` style='font-family:${C.cfg.font}' dir="${C.cfg.dir}"` : '';
-    return `<button class="${cls}" data-i="${i}"${done ? ' disabled' : ''}${font}>${esc(o.text)}</button>`;
+    return `<button class="${cls}" data-i="${i}"${done || hinted.includes(i) ? ' disabled' : ''}${font}>${esc(o.text)}</button>`;
   }).join('');
   showAfter(done);
+}
+
+function hintHides() {
+  const wrong = riddle.options.map((_, i) => i).filter((i) => i !== riddle.answer);
+  const k = today.split('-').reduce((a, b) => a + Number(b), 0) % wrong.length;
+  wrong.splice(k, 1); // keep one wrong answer
+  return wrong;
+}
+
+function useHint() {
+  if (!C) return;
+  const p = load(C.cfg.id);
+  if (p.hint === today || (p.today && p.today.date === today)) return;
+  p.hint = today;
+  store.set(stateKey(C.cfg.id), p);
+  haptic('tap');
+  render();
 }
 
 function answer(i) {
@@ -89,7 +117,7 @@ function answer(i) {
   } else {
     p.streak = 0;
   }
-  p.today = { date: today, choice: i, correct };
+  p.today = { date: today, choice: i, correct, hint: p.hint === today };
   store.set(stateKey(C.cfg.id), p);
   const notes = C.recordPlay('riddle', { ok: correct });
   haptic(correct ? 'right' : 'wrong');
@@ -115,7 +143,7 @@ function showAfter(done) {
 function shareText() {
   const p = load(C.cfg.id);
   const ok = p.today && p.today.correct;
-  return `Word Games India · Daily Riddle #${riddleNumber(today)} (${C.cfg.name}) ${ok ? '✅ solved' : '❌ missed'}${p.streak > 1 ? ` · 🎯 ${p.streak} in a row` : ''}\nCan you solve it? ${gameUrl(C.cfg.id)}`;
+  return `Word Games India · Daily Riddle ${today} (${C.cfg.name}) ${ok ? (p.today.hint ? '✅ solved with a hint' : '✅ solved') : '❌ missed'}${p.streak > 1 ? ` · 🎯 ${p.streak} in a row` : ''}\nCan you solve it? ${gameUrl(C.cfg.id)}`;
 }
 
 async function share() {
@@ -140,5 +168,5 @@ function stats() {
 }
 
 function help() {
-  quickHelp('Daily Riddle', [['🧩', 'One new riddle a day'], ['☝️', 'Only one try'], ['🎯', 'Get it right daily for a streak']]);
+  quickHelp('Daily Riddle', [['🧩', 'One new riddle a day: think it through'], ['☝️', 'Only one try · one 50/50 hint'], ['🎯', 'Get it right daily for a streak']]);
 }

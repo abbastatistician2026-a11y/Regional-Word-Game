@@ -1,5 +1,5 @@
 // Learning helpers: an easy Latin-letter pronunciation guide, spoken pronunciation
-// using the phone's own text-to-speech (no audio files to download), and the word book.
+// (optional recorded clips, else the phone's own text-to-speech), and the word book.
 
 // ---------------- Pronunciation guide ----------------
 
@@ -99,6 +99,20 @@ function tamilSounds(tokens) {
 }
 
 // ---------------- Spoken pronunciation ----------------
+// 1. If a recorded clip exists (audio/<lang>/index.json lists it), play that: clips can be a real
+//    child's voice or a high-quality generated voice (see tools/make-audio.mjs).
+// 2. Otherwise use the phone's best voice for the language, tuned by the "Voice" setting:
+//    kid   = brighter, child-like pitch, a little slower (the default)
+//    clear = normal pitch, slower, for careful listening
+//    natural = the voice as it is
+
+export const VOICE_STYLES = {
+  kid: { pitch: 1.45, rate: 0.85, letterRate: 0.7 },
+  clear: { pitch: 1.05, rate: 0.72, letterRate: 0.6 },
+  natural: { pitch: 1, rate: 0.95, letterRate: 0.8 },
+};
+let voiceStyle = 'kid';
+export function setVoiceStyle(style) { if (VOICE_STYLES[style]) voiceStyle = style; }
 
 let voices = [];
 function loadVoices() {
@@ -110,11 +124,33 @@ if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
   window.speechSynthesis.addEventListener('voiceschanged', loadVoices);
 }
 
+// Higher-quality voices usually carry one of these words in their name.
+const GOOD = /(google|neural|natural|enhanced|premium|wavenet|online)/i;
+// Lighter, higher voices sound closer to a child once the pitch is raised.
+const LIGHT = /(female|woman|girl|child|kid|swara|kalpana|heera|lekha|veena|pallavi|sapna|neerja|valluvar|uzma|seema|gul)/i;
+
+/** Scores every installed voice for a language and returns the best one. */
+export function pickVoice(list, code, style = voiceStyle) {
+  const want = code.toLowerCase();
+  const lang = want.split('-')[0];
+  let best = null;
+  let bestScore = -1;
+  for (const v of list) {
+    const vl = String(v.lang || '').replace('_', '-').toLowerCase();
+    if (!vl.startsWith(lang)) continue;
+    let score = vl === want ? 40 : 20;
+    if (GOOD.test(v.name)) score += 15;
+    if (style === 'kid' && LIGHT.test(v.name)) score += 6;
+    if (/\bmale\b/i.test(v.name) && style === 'kid') score -= 4;
+    if (v.default) score += 1;
+    if (score > bestScore) { best = v; bestScore = score; }
+  }
+  return best;
+}
+
 function voiceFor(code) {
   if (!voices.length) loadVoices();
-  const lang = code.split('-')[0];
-  return voices.find((v) => v.lang.replace('_', '-') === code)
-    || voices.find((v) => v.lang.toLowerCase().startsWith(lang));
+  return pickVoice(voices, code);
 }
 
 /** Is a voice for this language installed on the phone? */
@@ -122,17 +158,62 @@ export function canSpeak(cfg) {
   return typeof window !== 'undefined' && 'speechSynthesis' in window && !!voiceFor(cfg.speech);
 }
 
+// Recorded clips: audio/<lang>/index.json is { "<word or letter>": "<file>.mp3", ... }.
+const clips = {};
+const loaded = {};
+function clipList(langId) {
+  if (!clips[langId]) {
+    clips[langId] = fetch(`audio/${langId}/index.json`).then((r) => (r.ok ? r.json() : {})).catch(() => ({}))
+      .then((list) => { loaded[langId] = list || {}; return loaded[langId]; });
+  }
+  return clips[langId];
+}
+export function preloadClips(langId) { if (typeof fetch === 'function') clipList(langId); }
+let player = null;
+
+/** Text the voice reads best: English in lower case (so "CAT" is not spelt out), no stray punctuation. */
+export function speechText(text, cfg) {
+  let t = String(text).normalize('NFC').replace(/[“”"()·•]/g, ' ').replace(/\s+/g, ' ').trim();
+  if (cfg.id === 'en') t = t.toLowerCase();
+  return t;
+}
+
 export function speak(text, cfg) {
-  if (!('speechSynthesis' in window)) return false;
+  if (typeof window === 'undefined') return false;
+  const t = speechText(text, cfg);
+  // Try a recorded clip first; it is only looked up if this language has an index.
+  clipList(cfg.id).then((list) => {
+    const file = list && list[t];
+    if (file) {
+      if (player) player.pause();
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      player = new Audio(`audio/${cfg.id}/${file}`);
+      player.play().catch(() => ttsSpeak(t, cfg));
+    } else {
+      ttsSpeak(t, cfg);
+    }
+  });
+  const hasClip = !!(loaded[cfg.id] && loaded[cfg.id][t]);
+  return hasClip || ('speechSynthesis' in window && !!voiceFor(cfg.speech));
+}
+
+function ttsSpeak(t, cfg) {
+  if (!('speechSynthesis' in window)) return;
   const v = voiceFor(cfg.speech);
-  if (!v) return false;
-  window.speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(text.toLowerCase ? (cfg.id === 'en' ? text.toLowerCase() : text) : text);
+  if (!v) return;
+  const synth = window.speechSynthesis;
+  synth.cancel();
+  const st = VOICE_STYLES[voiceStyle];
+  const u = new SpeechSynthesisUtterance(t);
   u.voice = v;
   u.lang = v.lang;
-  u.rate = 0.8;
-  window.speechSynthesis.speak(u);
-  return true;
+  // Single letters are said more slowly so each sound is clear.
+  const short = Array.from(t).length <= 3 && !t.includes(' ');
+  u.rate = short ? st.letterRate : st.rate;
+  u.pitch = st.pitch;
+  u.volume = 1;
+  // Some Android phones drop an utterance spoken straight after cancel(); a tiny delay avoids it.
+  setTimeout(() => { if (synth.paused) synth.resume(); synth.speak(u); }, 60);
 }
 
 // ---------------- Word book ----------------
