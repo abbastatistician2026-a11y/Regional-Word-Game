@@ -39,7 +39,7 @@ export function summarize(doc) {
     let val;
     try { val = JSON.parse(v); } catch { continue; }
     if (k === 'rwg:streaks' && val && val.overall) best = Math.max(best, val.overall.best || 0);
-    if (/^rwg:[a-z]+:(guess|search|connect):progress$/.test(k) && val && val.level) levels += val.level - 1;
+    if (/^rwg:[a-z]+:(guess|search|connect|memory):((easy|hard):)?progress$/.test(k) && val && val.level) levels += val.level - 1;
   }
   return { levels, bestStreak: best };
 }

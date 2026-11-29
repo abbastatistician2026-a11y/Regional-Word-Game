@@ -6,13 +6,16 @@ const isAlphabet = (cfg) => cfg.script.mode === 'alphabet';
 
 /** Category for a level: every category once (in a fixed shuffled order), then repeat. */
 /**
- * Difficulty changes how hard a level is, not which level you are on:
- * Easy plays like a much earlier level, Hard like a much later one.
+ * Easy, Medium and Hard are separate tracks of levels, each with its own level number.
+ * Their puzzle sizes do not overlap: Easy grows slowly within the smallest puzzles,
+ * Medium covers the middle, and Hard starts where Medium ends.
  */
+export const TRACK = { easy: [1, 10], medium: [11, 30], hard: [31, Infinity] };
 export function effectiveLevel(level, diff = 'medium') {
-  if (diff === 'easy') return Math.max(1, Math.ceil(level / 3));
-  if (diff === 'hard') return level + 30;
-  return level;
+  const L = Math.max(1, level);
+  if (diff === 'easy') return Math.min(TRACK.easy[1], 1 + Math.floor((L - 1) / 6));
+  if (diff === 'hard') return TRACK.hard[0] + Math.floor((L - 1) / 2);
+  return Math.min(TRACK.medium[1], TRACK.medium[0] + Math.floor((L - 1) / 3));
 }
 const seedFor = (base, diff) => (diff && diff !== 'medium' ? `${base}:${diff}` : base);
 
@@ -158,158 +161,177 @@ function qualifyingBases(cfg, usable, len) {
 }
 
 /**
- * Returns { wheel: units[], words: [entry], bonus: [entry], layout, cat }.
- * Tries the classic "all words from one word's letters" puzzle first (works well
- * in English), then falls back to a themed set of words sharing one wheel.
+ * Returns { wheel: units[], words: [entry], bonus: [entry], layout, cat, themed }.
+ * The layout is always a real crossword: words cross each other across and down, and every
+ * run of letters in the grid (across or down) is one of the puzzle's words, so it has a meaning.
+ * Tries the classic "all words from one word's letters" puzzle first (works well in English),
+ * then themed words from one category, then words from any category.
  */
 export function makeConnect(cfg, entries, level, diff = 'medium') {
   const rand = seededRandom(seedFor(`${cfg.id}:connect:${level}`, diff));
   const st = connectSettings(cfg, effectiveLevel(level, diff));
-  const usable = entries.filter((e) => e.units.length >= st.minLen);
-  let words = null;
-  let wheel = null;
-  let cat = null;
+  const usable = entries.filter((e) => e.units.length >= st.minLen && e.units.length <= MAX_SIDE);
+  const plans = [];
 
-  // 1. Base-word puzzle (all words come from one word's letters). Qualifying base words are
-  //    used in a fixed shuffled order, so none repeats until all have been used. When only a
-  //    few exist for this length, they are used on every 4th level only, for variety.
+  // 1. Base-word puzzle. Qualifying base words are used in a fixed shuffled order, so none
+  //    repeats until all have been used. With only a few, they are used on every 4th level.
   const bases = qualifyingBases(cfg, usable, st.baseLen);
-  const useBase = bases.length >= 20 || (bases.length > 0 && level % 4 === 0);
+  //    With fewer than 250, base-word levels alternate with the other kind, for variety.
+  const many = bases.length >= 250;
+  const useBase = many || (bases.length >= 20 && level % 2 === 1) || (bases.length > 0 && level % 4 === 0);
   if (useBase) {
-    const round = bases.length >= 20 ? level - 1 : Math.floor(level / 4);
+    const round = many ? level - 1 : bases.length >= 20 ? Math.floor((level - 1) / 2) : Math.floor(level / 4);
     const base = bases[round % bases.length];
-    const fits = shuffle(usable.filter((e) => e.word !== base.word && canSpell(e.units, base.units)), rand);
-    words = [base, ...fits.slice(0, st.words - 1)];
-    wheel = base.units;
+    plans.push({ seed: base, pool: usable.filter((e) => e.word !== base.word && canSpell(e.units, base.units)), wheel: base.units });
   }
-
-  // 2. Themed puzzle: a few words from one category, wheel = all their units.
-  if (!words) {
-    for (let attempt = 0; attempt < 60 && !words; attempt++) {
-      cat = categoryForLevel(cfg, level, attempt % Object.keys(cfg.categories).length);
-      const pool = shuffle(usable.filter((e) => e.cat === cat && e.units.length <= st.maxWheel - 1), rand);
-      const pick = [];
-      for (const e of pool) {
-        if (pick.length >= Math.min(st.words, 4)) break;
-        if (unionUnits([...pick, e]).length <= st.maxWheel) pick.push(e);
-      }
-      if (pick.length >= 2) {
-        words = pick;
-        wheel = unionUnits(pick);
-      }
-    }
+  // 2. Each level starts from a different word (all words in a fixed shuffled order), and adds
+  //    words from the same category if they cross, else words from any category.
+  const order = seedOrder(cfg, usable, st.maxWheel - 1);
+  for (let k = 0; k < Math.min(order.length, 30); k++) {
+    const seed = order[(level - 1 + k * 37) % order.length];
+    const same = usable.filter((e) => e.word !== seed.word && e.cat === seed.cat && e.units.length <= st.maxWheel - 1);
+    const any = usable.filter((e) => e.word !== seed.word && e.units.length <= st.maxWheel - 1);
+    plans.push({ seed, pool: same, cat: seed.cat }, { seed, pool: any });
   }
-  if (!words) throw new Error('Could not make a connect puzzle');
+  let best = null;
+  const want = Math.max(2, st.words);
+  for (const plan of plans) {
+    const got = growCrossword(plan, st, want, rand);
+    if (!got) continue;
+    if (!best || got.placed.length > best.placed.length) best = { ...got, plan };
+    // Good enough: enough words (themed ones need at least 3 to feel like a puzzle).
+    if (best.placed.length >= Math.min(want, 3)) break;
+  }
+  if (!best) throw new Error('Could not make a connect puzzle');
 
+  const words = best.placed.map((p) => p.entry);
+  const wheel = best.plan.wheel || unionUnits(words);
   const set = new Set(words.map((w) => w.word));
   const bonus = usable.filter((e) => !set.has(e.word) && canSpell(e.units, wheel));
-  let layout = crossword(words, rand);
-  if (layout && layout.placed.length < words.length) {
-    // Words that would not cross become bonus words, if enough remain.
-    if (layout.placed.length >= 3) {
-      const placedSet = new Set(layout.placed.map((p) => p.word));
-      bonus.push(...words.filter((w) => !placedSet.has(w.word)));
-      words = words.filter((w) => placedSet.has(w.word));
-    } else {
-      layout = null;
-    }
-  }
-  if (!layout) layout = rowsLayout(words);
-  if (!cat) {
+  let cat = best.plan.cat;
+  if (!cat || !words.every((w) => w.cat === cat)) {
     const cats = counts(words.map((w) => w.cat));
     cat = [...cats.entries()].sort((a, b) => b[1] - a[1])[0][0];
   }
-  return { wheel: shuffle(wheel, rand), words, bonus, layout, cat, themed: !!cat && words.every((w) => w.cat === cat) };
+  const layout = normalise(best.placed);
+  return { wheel: shuffle(wheel, rand), words, bonus, layout, cat, themed: words.every((w) => w.cat === cat) };
 }
 
-/** Each word on its own row. */
-function rowsLayout(words) {
-  const width = Math.max(...words.map((w) => w.units.length));
-  return {
-    rows: words.length,
-    cols: width,
-    placed: words.map((w, i) => ({ word: w.word, cells: w.units.map((u, j) => [i, j]) })),
-    kind: 'rows',
-  };
+const seedCache = new Map();
+function seedOrder(cfg, usable, maxLen) {
+  const key = `${cfg.id}:${maxLen}:${usable.length}`;
+  if (!seedCache.has(key)) seedCache.set(key, shuffle(usable.filter((e) => e.units.length <= maxLen), seededRandom(`${key}:seeds`)));
+  return seedCache.get(key);
 }
 
-/** Simple crossword builder. Returns { rows, cols, placed: [{word, cells}] }. */
-function crossword(words, rand) {
-  let best = null;
-  for (let attempt = 0; attempt < 30; attempt++) {
-    const order = attempt === 0 ? [...words].sort((a, b) => b.units.length - a.units.length) : shuffle(words, rand);
-    const result = buildCross(order);
-    if (!best || result.placed.length > best.placed.length ||
-        (result.placed.length === best.placed.length && result.area < best.area)) best = result;
-    if (best.placed.length === words.length && attempt > 5) break;
-  }
-  return best && best.placed.length >= 2 ? best : null;
-}
+const MAX_SIDE = 8; // the grid never grows wider or taller than this, so it fits on a phone
 
-function buildCross(order) {
-  const cells = new Map(); // "r,c" -> unit
-  const dirsAt = new Map(); // "r,c" -> directions of words using that cell
+/**
+ * Grows a crossword from plan.seed by adding words from plan.pool that cross a word already
+ * placed. Returns { placed: [{ entry, cells, dir }] } with at least one across and one down word,
+ * or null.
+ */
+function growCrossword(plan, st, want, rand) {
+  const grid = new Map(); // "r,c" -> { u, dirs }
   const key = (r, c) => `${r},${c}`;
   const placed = [];
+  const bounds = { r0: 0, r1: 0, c0: 0, c1: 0 };
   const put = (w, r, c, dir) => {
-    const cs = [];
-    w.units.forEach((u, i) => {
-      const rr = r + (dir === 'v' ? i : 0);
-      const cc = c + (dir === 'h' ? i : 0);
-      cells.set(key(rr, cc), u);
-      dirsAt.set(key(rr, cc), (dirsAt.get(key(rr, cc)) || '') + dir);
-      cs.push([rr, cc]);
+    const dr = dir === 'v' ? 1 : 0;
+    const dc = dir === 'h' ? 1 : 0;
+    const cells = w.units.map((u, i) => {
+      const rr = r + dr * i;
+      const cc = c + dc * i;
+      const k = key(rr, cc);
+      const g = grid.get(k);
+      grid.set(k, { u, dirs: (g ? g.dirs : '') + dir });
+      bounds.r0 = Math.min(bounds.r0, rr); bounds.r1 = Math.max(bounds.r1, rr);
+      bounds.c0 = Math.min(bounds.c0, cc); bounds.c1 = Math.max(bounds.c1, cc);
+      return [rr, cc];
     });
-    placed.push({ word: w.word, cells: cs, dir });
+    placed.push({ entry: w, cells, dir });
   };
+  // Can w go at r,c in direction dir? It must cross at least one word, match the letters it
+  // crosses, and never touch another word side by side or end to end (so no stray runs).
   const fits = (w, r, c, dir) => {
     const dr = dir === 'v' ? 1 : 0;
     const dc = dir === 'h' ? 1 : 0;
     const n = w.units.length;
-    if (cells.has(key(r - dr, c - dc)) || cells.has(key(r + dr * n, c + dc * n))) return false;
+    if (grid.has(key(r - dr, c - dc)) || grid.has(key(r + dr * n, c + dc * n))) return false;
     let crosses = 0;
     for (let i = 0; i < n; i++) {
       const rr = r + dr * i;
       const cc = c + dc * i;
-      const v = cells.get(key(rr, cc));
-      if (v !== undefined) {
-        if (v !== w.units[i] || dirsAt.get(key(rr, cc)).includes(dir)) return false;
+      const g = grid.get(key(rr, cc));
+      if (g) {
+        if (g.u !== w.units[i] || g.dirs.includes(dir)) return false;
         crosses++;
-      } else if (cells.has(key(rr + dc, cc + dr)) || cells.has(key(rr - dc, cc - dr))) {
-        return false; // would touch a neighbouring word side by side
+      } else if (grid.has(key(rr + dc, cc + dr)) || grid.has(key(rr - dc, cc - dr))) {
+        return false;
       }
     }
-    return crosses > 0;
+    if (!crosses) return false;
+    const r0 = Math.min(bounds.r0, r); const r1 = Math.max(bounds.r1, r + dr * (n - 1));
+    const c0 = Math.min(bounds.c0, c); const c1 = Math.max(bounds.c1, c + dc * (n - 1));
+    if (r1 - r0 + 1 > MAX_SIDE || c1 - c0 + 1 > MAX_SIDE) return false;
+    return (r1 - r0 + 1) * (c1 - c0 + 1);
   };
-  put(order[0], 0, 0, 'h');
-  for (const w of order.slice(1)) {
-    let done = false;
+  /** The most compact place where w crosses the grid, or null. */
+  const bestSpot = (w) => {
+    let spot = null;
     for (const p of placed) {
-      if (done) break;
       const dir = p.dir === 'h' ? 'v' : 'h';
-      for (let i = 0; i < p.cells.length && !done; i++) {
-        const [pr, pc] = p.cells[i];
-        const pu = cells.get(key(pr, pc));
-        for (let j = 0; j < w.units.length && !done; j++) {
-          if (w.units[j] !== pu) continue;
+      p.cells.forEach(([pr, pc]) => {
+        const pu = grid.get(key(pr, pc)).u;
+        w.units.forEach((u, j) => {
+          if (u !== pu) return;
           const r = dir === 'v' ? pr - j : pr;
           const c = dir === 'h' ? pc - j : pc;
-          if (fits(w, r, c, dir)) {
-            put(w, r, c, dir);
-            done = true;
-          }
-        }
-      }
+          const area = fits(w, r, c, dir);
+          if (area && (!spot || area < spot.area)) spot = { r, c, dir, area };
+        });
+      });
+    }
+    return spot;
+  };
+
+  if (plan.seed.units.length > MAX_SIDE) return null;
+  put(plan.seed, 0, 0, 'h');
+  const used = new Set([plan.seed.word]);
+  const meanings = new Set([(plan.seed.gloss || plan.seed.word).toLowerCase()]);
+  let letters = plan.wheel ? null : new Set(plan.seed.units);
+  const pool = shuffle(plan.pool, rand);
+  for (let pass = 0; pass < 2 && placed.length < want; pass++) {
+    for (const w of pool) {
+      if (placed.length >= want) break;
+      const m = (w.gloss || w.word).toLowerCase();
+      if (used.has(w.word) || meanings.has(m)) continue;
+      if (letters && new Set([...letters, ...w.units]).size > st.maxWheel) continue;
+      const spot = bestSpot(w);
+      if (!spot) continue;
+      put(w, spot.r, spot.c, spot.dir);
+      used.add(w.word);
+      meanings.add(m);
+      if (letters) letters = new Set([...letters, ...w.units]);
     }
   }
-  // Normalise to start at 0,0.
+  if (placed.length < 2) return null;
+  return { placed };
+}
+
+/** Moves the crossword to start at 0,0. Returns { rows, cols, placed: [{ word, cells }], kind }. */
+function normalise(placed) {
   const all = placed.flatMap((p) => p.cells);
   const minR = Math.min(...all.map((x) => x[0]));
   const minC = Math.min(...all.map((x) => x[1]));
-  for (const p of placed) p.cells = p.cells.map(([r, c]) => [r - minR, c - minC]);
   const rows = Math.max(...all.map((x) => x[0])) - minR + 1;
   const cols = Math.max(...all.map((x) => x[1])) - minC + 1;
-  return { rows, cols, placed: placed.map(({ word, cells: cs }) => ({ word, cells: cs })), area: rows * cols, kind: 'cross' };
+  return {
+    rows,
+    cols,
+    placed: placed.map((p) => ({ word: p.entry.word, dir: p.dir, cells: p.cells.map(([r, c]) => [r - minR, c - minC]) })),
+    kind: 'cross',
+  };
 }
 
 // ---------------- Memory Match ----------------

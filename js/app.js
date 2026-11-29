@@ -10,7 +10,7 @@ import { shouldAskFeedback, openFeedback } from './feedback.js';
 import APP from './app-config.js';
 import { setReminders, saveStateForWorker, markPlayedToday, supported as remindersSupported } from './notify.js';
 import {
-  $, store, toast, statCells, showStats, showHelp, bindResultDialog, wordRow, quickHelp, coach, esc, haptic,
+  $, store, toast, statCells, showStats, showHelp, bindResultDialog, wordRow, quickHelp, coach, esc, haptic, getDifficulty, DIFFS,
 } from './ui.js';
 import { play as sfx } from './sfx.js';
 import en from './lang/en.js';
@@ -45,7 +45,9 @@ let streaks = normalizeStreaks(store.get('rwg:streaks', null));
 const saveStreaks = () => store.set('rwg:streaks', streaks);
 let active = null; // current game module
 
-const saveSettings = () => store.set('rwg:settings', settings);
+// Difficulty is changed from inside games (straight in storage), so keep that value when saving.
+const saveSettings = () => { settings.difficulty = getDifficulty(); store.set('rwg:settings', settings); };
+const DIFF_NAME = { easy: 'Easy', medium: 'Medium', hard: 'Hard' };
 
 // ---------- opening card (splash) ----------
 const SPLASH_MS = 2000;
@@ -307,7 +309,7 @@ function renderHome() {
   if (lang) saveStateForWorker({ langName: lang.cfg.name, streak: overallStreak(streaks, localDateKey()) });
   setTimeout(runPendingPrompts, 400);
   for (const g of Object.values(GAMES)) {
-    $(`card-level-${g.id}`).textContent = lang ? `${g.cardLabel ? 'Riddle ' : 'Level '}${g.levelOf(lang.cfg.id)}` : '';
+    $(`card-level-${g.id}`).textContent = !lang ? '' : g.cardLabel ? `Riddle ${g.levelOf(lang.cfg.id)}` : `${DIFF_NAME[getDifficulty()]} · Level ${g.levelOf(lang.cfg.id)}`;
   }
   renderLearningCards();
   renderChrome();
@@ -565,7 +567,7 @@ function cardData() {
     games: Object.values(GAMES).map((g) => ({
       name: g.name,
       streak: gameStreak(streaks, g.id, today),
-      sub: g.cardLabel ? 'Daily' : `Level ${lang ? g.levelOf(lang.cfg.id) : 1}`,
+      sub: g.cardLabel ? 'Daily' : `${DIFF_NAME[getDifficulty()]} · Level ${lang ? g.levelOf(lang.cfg.id) : 1}`,
     })),
     badges: streaks.badges,
     language: lang ? lang.cfg.name : '',
@@ -960,9 +962,9 @@ function reviewClick(e) {
 
 function homeStats() {
   if (!lang) return;
-  showStats(`<p class="muted center">${lang.cfg.name}</p>${statCells(
-    Object.values(GAMES).filter((g) => !g.cardLabel).map((g) => [g.levelOf(lang.cfg.id), g.name]),
-  )}<p class="muted center">Level reached in each game</p>`);
+  const games = Object.values(GAMES).filter((g) => !g.cardLabel);
+  const rows = DIFFS.map((d) => `<p class="muted center small">${DIFF_NAME[d]}</p>${statCells(games.map((g) => [g.levelOf(lang.cfg.id, d), g.name]))}`).join('');
+  showStats(`<p class="muted center">${lang.cfg.name} · level reached</p>${rows}`);
 }
 
 init();

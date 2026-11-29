@@ -19,7 +19,7 @@ let bound = false;
 export default {
   id: 'memory',
   name: 'Memory Match',
-  levelOf: (langId) => levelProgress(langId, 'memory').level,
+  levelOf: (langId, diff) => levelProgress(langId, 'memory', diff).level,
   mount(ctx) {
     C = ctx;
     P = levelProgress(C.cfg.id, 'memory');
@@ -37,7 +37,12 @@ export default {
 
 function bind() {
   bound = true;
-  bindDifficultyChip($('m-diff'), () => C && load());
+  // Each difficulty has its own levels: switch to that track's progress.
+  bindDifficultyChip($('m-diff'), () => {
+    if (!C) return;
+    P = levelProgress(C.cfg.id, 'memory');
+    load();
+  });
   $('m-grid').addEventListener('click', (e) => {
     const card = e.target.closest('[data-id]');
     if (card && C) flip(Number(card.dataset.id));

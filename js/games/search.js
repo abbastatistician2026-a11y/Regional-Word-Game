@@ -18,7 +18,7 @@ let bound = false;
 export default {
   id: 'search',
   name: 'Word Search',
-  levelOf: (langId) => levelProgress(langId, 'search').level,
+  levelOf: (langId, diff) => levelProgress(langId, 'search', diff).level,
   mount(ctx) {
     C = ctx;
     P = levelProgress(C.cfg.id, 'search');
@@ -155,7 +155,12 @@ function snap(start, to) {
 
 function bind() {
   bound = true;
-  bindDifficultyChip($('s-diff'), () => C && load());
+  // Each difficulty has its own levels: switch to that track's progress.
+  bindDifficultyChip($('s-diff'), () => {
+    if (!C) return;
+    P = levelProgress(C.cfg.id, 'search');
+    load();
+  });
   const box = $('s-grid-box');
   box.addEventListener('pointerdown', (e) => {
     if (!C) return;

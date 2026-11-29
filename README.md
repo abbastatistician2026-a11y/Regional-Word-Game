@@ -9,7 +9,10 @@ It is one static page (HTML, CSS, JavaScript) with no server, no database and no
 
 - **Main screen:** games only, as two-column tiles: Script Course (while learning), Daily Riddle, Memory Match, Guess the Word, Word Search and Word Connect. The ☰ menu holds the profile, daily goal, streak, My Progress, My Word Book, languages, settings, the tour, help and legal pages.
 - **Two languages per player:** "I speak" (first language) and "I want to learn". Meanings appear in the player's own language, linked through the shared English meanings (`js/meaning.js`), with English as the fallback.
-- **Difficulty:** Easy, Medium or Hard, switchable from a chip in every level-based game (`effectiveLevel` in `js/puzzles.js`).
+- **Difficulty:** Easy, Medium and Hard are separate tracks of levels, each with its own level number, progress and hints. Switch with the chip in every level-based game. Puzzle sizes never overlap between tracks (`TRACK` and `effectiveLevel` in `js/puzzles.js`).
+- **Word Connect is a real crossword:** words cross across and down, and every run of letters in the grid is one of the puzzle's words. No grid is wider or taller than 8.
+- **Opening card and consent:** a 2-second splash (logo, name, "by StatsTech"). On first open, the player is asked to allow anonymous statistics, with optional name, age group, gender and country.
+- **Voice:** Child-like, Slow & clear or Natural, with optional recorded clips (see `docs/VOICE-AND-AUDIO.md`).
 - **Word Search clues:** words to find are never shown. Easy shows the meaning and first letter, Medium the meaning only, Hard just ❓ marks.
 - **First-time tutorial:** a 3-step tour of the main screen, then a tutorial level with tips in each game (`coach` and `tipsOnce` in `js/ui.js`).
 - **Memory Match:** pair each word with its picture (or meaning on Hard), using the emoji map in `js/emoji.js`.

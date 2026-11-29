@@ -3,7 +3,7 @@ import {
   evaluate, keyStates, tierFor, pickWord, dailyEntry, dailyNumber, localDateKey, shareGrid, BADGES, CORRECT,
 } from '../engine.js';
 import {
-  $, store, toast, statCells, showHelp, showStats, showResult, gameUrl, esc, getDifficulty, bindDifficultyChip, haptic, tipsOnce,
+  progressKey as trackKey, $, store, toast, statCells, showHelp, showStats, showResult, gameUrl, esc, getDifficulty, bindDifficultyChip, haptic, tipsOnce,
 } from '../ui.js';
 import { effectiveLevel } from '../puzzles.js';
 
@@ -20,23 +20,27 @@ let panel = 'main';
 let busy = false;
 let bound = false;
 
-const progressKey = () => `rwg:${C.cfg.id}:guess:progress`;
-const gameKey = (m) => `rwg:${C.cfg.id}:guess:${m}`;
+const progressKey = () => trackKey(C.cfg.id, 'guess');
+// The daily word is shared; each difficulty keeps its own level in progress.
+const gameKey = (m) => (m === 'level' && getDifficulty() !== 'medium' ? `rwg:${C.cfg.id}:guess:level:${getDifficulty()}` : `rwg:${C.cfg.id}:guess:${m}`);
 const saveProgress = () => store.set(progressKey(), progress);
 const saveGame = () => store.set(gameKey(game.mode), game);
 
-function loadProgress(langId) {
-  return {
+function loadProgress(langId, diff = getDifficulty()) {
+  const p = {
     level: 1, used: [], hints: HINTS_START, badges: [],
     stats: { played: 0, won: 0, streak: 0, best: 0, dist: {} },
-    ...store.get(`rwg:${langId}:guess:progress`, {}),
+    ...store.get(trackKey(langId, 'guess', diff), {}),
   };
+  // The practice word is played once, whichever difficulty comes first.
+  if (!p.tutorialDone && diff !== 'medium' && store.get(trackKey(langId, 'guess', 'medium'), {}).tutorialDone) p.tutorialDone = true;
+  return p;
 }
 
 export default {
   id: 'guess',
   name: 'Guess the Word',
-  levelOf: (langId) => loadProgress(langId).level,
+  levelOf: (langId, diff) => loadProgress(langId, diff).level,
   mount(ctx) {
     C = ctx;
     progress = loadProgress(C.cfg.id);
@@ -70,7 +74,11 @@ export default {
 
 function bind() {
   bound = true;
-  bindDifficultyChip($('g-diff'), () => C && mode === 'level' && startLevel(true));
+  bindDifficultyChip($('g-diff'), () => {
+    if (!C) return;
+    progress = loadProgress(C.cfg.id);
+    if (mode === 'level') startLevel();
+  });
   $('keyboard').addEventListener('click', (e) => {
     const b = e.target.closest('.key');
     if (b && !b.disabled) onKey(b.dataset.key);

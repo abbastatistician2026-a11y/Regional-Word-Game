@@ -155,9 +155,17 @@ export function gameUrl(langId) {
   return url.toString();
 }
 
-/** Simple per-game progress for level-based games (search, connect). */
-export function levelProgress(langId, game) {
-  const key = `rwg:${langId}:${game}:progress`;
+/**
+ * Each difficulty is its own track of levels with its own progress and hints.
+ * Medium keeps the original key, so existing progress carries over.
+ */
+export function progressKey(langId, game, diff = getDifficulty()) {
+  return diff === 'medium' ? `rwg:${langId}:${game}:progress` : `rwg:${langId}:${game}:${diff}:progress`;
+}
+
+/** Simple per-game progress for level-based games (search, connect, memory). */
+export function levelProgress(langId, game, diff = getDifficulty()) {
+  const key = progressKey(langId, game, diff);
   const p = { level: 1, hints: 3, completed: 0, found: [], revealed: [], bonus: [], ...store.get(key, {}) };
   p.save = () => {
     const { save, ...data } = p;
@@ -184,7 +192,7 @@ export function bindDifficultyChip(el, onChange) {
     const next = DIFFS[(DIFFS.indexOf(getDifficulty()) + 1) % DIFFS.length];
     store.set('rwg:settings', { ...s, difficulty: next });
     paint();
-    toast(`${DIFF_LABEL[next]} · new puzzle`, 1200);
+    toast(`${DIFF_LABEL[next]} levels`, 1200);
     onChange(next);
   });
   return paint;

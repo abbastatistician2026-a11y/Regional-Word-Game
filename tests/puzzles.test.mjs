@@ -75,14 +75,23 @@ test('hundreds of different levels in every game and language', () => {
 import { makeMemory, effectiveLevel } from '../js/puzzles.js';
 import { emojiFor } from '../js/emoji.js';
 
-test('difficulty: easy plays like an earlier level, hard like a later one, and gives different puzzles', () => {
-  assert.equal(effectiveLevel(30, 'easy'), 10);
-  assert.equal(effectiveLevel(30, 'hard'), 60);
+test('difficulty: Easy, Medium and Hard are separate level tracks that never overlap', () => {
+  const range = (d) => [effectiveLevel(1, d), effectiveLevel(500, d)];
+  const [e0, e1] = range('easy');
+  const [m0, m1] = range('medium');
+  const [h0] = range('hard');
+  assert.ok(e0 === 1 && e1 < m0 && m1 < h0, `${e0}-${e1} / ${m0}-${m1} / ${h0}+`);
+  for (const d of ['easy', 'medium', 'hard']) {
+    for (let l = 1; l < 300; l++) assert.ok(effectiveLevel(l + 1, d) >= effectiveLevel(l, d), 'never gets easier');
+  }
   for (const { cfg, entries } of langs) {
-    const e = makeWordSearch(cfg, entries, 20, 'easy');
-    const h = makeWordSearch(cfg, entries, 20, 'hard');
-    assert.ok(e.size <= h.size && e.words.length <= h.words.length, cfg.id);
-    assert.deepEqual(makeWordSearch(cfg, entries, 20).grid, makeWordSearch(cfg, entries, 20, 'medium').grid, 'medium unchanged');
+    for (const level of [1, 20, 80]) {
+      const e = makeWordSearch(cfg, entries, level, 'easy');
+      const m = makeWordSearch(cfg, entries, level, 'medium');
+      const h = makeWordSearch(cfg, entries, level, 'hard');
+      assert.ok(e.size <= m.size && m.size <= h.size && e.words.length <= m.words.length && m.words.length <= h.words.length, `${cfg.id} ${level}`);
+      assert.notDeepEqual(e.grid, h.grid);
+    }
     assert.ok(makeConnect(cfg, entries, 20, 'hard').words.length >= 2);
   }
 });
@@ -97,6 +106,37 @@ test('memory match: pairs are unique, every card has a partner, pictures exist',
         assert.equal(new Set(m.pairs.map((p) => p.pic)).size, m.pairs.length, 'no repeated picture');
         assert.equal(new Set(m.cards.map((c) => c.text)).size, m.cards.length, `${cfg.id}: two cards look the same`);
         for (const p of m.pairs) assert.ok(emojiFor({ word: p.word, gloss: p.gloss, cat: entries.find((x) => x.word === p.word).cat }));
+      }
+    }
+  }
+});
+
+test('word connect: a real crossword, every run across and down is a puzzle word', () => {
+  for (const { cfg, entries } of langs) {
+    for (const diff of ['easy', 'medium', 'hard']) {
+      for (let level = 1; level <= 120; level += 3) {
+        const p = makeConnect(cfg, entries, level, diff);
+        const grid = new Map();
+        for (const pl of p.layout.placed) {
+          const w = p.words.find((x) => x.word === pl.word);
+          pl.cells.forEach(([r, c], i) => grid.set(`${r},${c}`, w.units[i]));
+        }
+        const dirs = new Set(p.layout.placed.map((x) => x.dir));
+        assert.ok(dirs.has('h') && dirs.has('v'), `${cfg.id} ${diff} ${level}: needs across and down words`);
+        assert.ok(p.layout.rows <= 8 && p.layout.cols <= 8, 'fits on a phone');
+        const words = new Set(p.layout.placed.map((x) => x.word));
+        // Read every run of 2+ letters across and down; each must be a placed word.
+        for (const [dr, dc] of [[0, 1], [1, 0]]) {
+          for (let r = 0; r < p.layout.rows; r++) {
+            for (let c = 0; c < p.layout.cols; c++) {
+              if (!grid.has(`${r},${c}`) || grid.has(`${r - dr},${c - dc}`)) continue;
+              const run = [];
+              for (let k = 0; grid.has(`${r + dr * k},${c + dc * k}`); k++) run.push(grid.get(`${r + dr * k},${c + dc * k}`));
+              if (run.length >= 2) assert.ok(words.has(run.join('')), `${cfg.id} ${diff} ${level}: stray run ${run.join('')}`);
+            }
+          }
+        }
+        assert.ok(p.words.length >= 3, `${cfg.id} ${diff} ${level}: only ${p.words.length} words`);
       }
     }
   }

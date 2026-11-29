@@ -22,7 +22,7 @@ let bound = false;
 export default {
   id: 'connect',
   name: 'Word Connect',
-  levelOf: (langId) => levelProgress(langId, 'connect').level,
+  levelOf: (langId, diff) => levelProgress(langId, 'connect', diff).level,
   mount(ctx) {
     C = ctx;
     P = levelProgress(C.cfg.id, 'connect');
@@ -180,11 +180,10 @@ function letterAt([x, y]) {
 
 function bind() {
   bound = true;
+  // Each difficulty has its own levels: switch to that track's progress.
   bindDifficultyChip($('c-diff'), () => {
     if (!C) return;
-    P.found = [];
-    P.revealed = [];
-    P.save();
+    P = levelProgress(C.cfg.id, 'connect');
     load();
   });
   const w = $('c-wheel');
