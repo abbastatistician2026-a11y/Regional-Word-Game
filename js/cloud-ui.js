@@ -38,8 +38,11 @@ export async function initCloud({ onRemoteChange }) {
   // Automated tests can supply a fake cloud, but only on a local test server.
   const isLocal = ['localhost', '127.0.0.1'].includes(location.hostname);
   const testAdapter = isLocal ? window.__rwgCloudAdapter : null;
-  if (!config && !testAdapter) return; // cloud save is off: nothing to show
-  $('acct').hidden = false;
+  if (!config && !testAdapter) {
+    // Cloud save is not set up yet (no Firebase project): show the account area as a guest.
+    $('btn-google').addEventListener('click', () => toast('Google sign-in turns on when the app is published. Your progress is safe on this phone.', 3500));
+    return;
+  }
   renderUser(null);
 
   let adapter;
@@ -104,6 +107,8 @@ export async function initCloud({ onRemoteChange }) {
 }
 
 function renderUser(u) {
+  // Let the app use the Google name as the player's name (and show it in the menu).
+  window.dispatchEvent(new CustomEvent('rwg:user', { detail: u ? { name: u.name || '', email: u.email || '' } : null }));
   if (u) $('lang-signin').hidden = true;
   $('acct-out').hidden = !!u;
   $('acct-in').hidden = !u;
@@ -115,9 +120,9 @@ function renderUser(u) {
     $('acct-email').textContent = u.email || '';
     $('acct-photo').src = u.photo || '';
     const first = (u.name || '').split(' ')[0];
-    chip.textContent = `☁️ Progress saved to your Google account${first ? ` · ${first}` : ''}`;
+    chip.textContent = `☁️ Saved to Google${first ? ` · ${first}` : ''}`;
   } else {
-    chip.textContent = '☁️ Sign in with Google to save your progress on any device';
+    chip.textContent = '☁️ Sign in to save progress';
   }
 }
 

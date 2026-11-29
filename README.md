@@ -12,7 +12,9 @@ It is one static page (HTML, CSS, JavaScript) with no server, no database and no
 - **Difficulty:** Easy, Medium and Hard are separate tracks of levels, each with its own level number, progress and hints. Switch with the chip in every level-based game. Puzzle sizes never overlap between tracks (`TRACK` and `effectiveLevel` in `js/puzzles.js`).
 - **Word Connect is a real crossword:** words cross across and down, and every run of letters in the grid is one of the puzzle's words. No grid is wider or taller than 8.
 - **Opening card and consent:** a 2-second splash (logo, name, "by StatsTech"). On first open, the player is asked to allow anonymous statistics, with optional name, age group, gender and country.
-- **Voice:** Child-like, Slow & clear or Natural, with optional recorded clips (see `docs/VOICE-AND-AUDIO.md`).
+- **Voice:** a male voice is preferred, at natural pitch (Natural or Slow & clear), with optional recorded male clips (see `docs/VOICE-AND-AUDIO.md`).
+- **Achievements and titles:** 20 achievements with names in each learning language (`js/achievements.js`). Earning them raises the player's title (Newcomer → Explorer → Student → Scholar → Expert → Champion), shown with their name in the menu, on the home screen and on the streak card.
+- **Account:** sign in and sign out are in Settings → Account. Signing in fills in the player's first name from Google if they have not typed one.
 - **Word Search clues:** words to find are never shown. Easy shows the meaning and first letter, Medium the meaning only, Hard just ❓ marks.
 - **First-time tutorial:** a 3-step tour of the main screen, then a tutorial level with tips in each game (`coach` and `tipsOnce` in `js/ui.js`).
 - **Memory Match:** pair each word with its picture (or meaning on Hard), using the emoji map in `js/emoji.js`.

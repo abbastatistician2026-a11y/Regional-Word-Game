@@ -1,5 +1,5 @@
 // Makes recorded pronunciation clips for every word and course letter, so the app plays a
-// clear, child-like voice instead of the phone's own voice (which differs from phone to phone,
+// calm, clear male voice instead of the phone's own voice (which differs from phone to phone,
 // and is often missing for Urdu).
 //
 // Uses Google Cloud Text-to-Speech with YOUR OWN API key (the first 1 million characters a month
@@ -10,9 +10,9 @@
 //   node tools/make-audio.mjs list ta                       # list what to record (no key needed)
 //
 // Options (environment variables):
-//   PITCH=4      semitones higher than normal (4 to 6 sounds child-like; 0 = natural)
-//   RATE=0.85    speaking speed (letters are always said a little slower)
-//   VOICE=ta-IN-Wavenet-A   a specific voice name (see the list in the Google Cloud console)
+//   PITCH=0      semitones (0 = natural; -2 sounds a little deeper)
+//   RATE=0.9     speaking speed (letters are always said a little slower)
+//   VOICE=ta-IN-Wavenet-B   a specific voice name (see the list in the Google Cloud console)
 //
 // Output: audio/<lang>/<n>.mp3 and audio/<lang>/index.json ({ "word": "n.mp3" }).
 // Files that already exist are skipped, so you can stop and run it again.
@@ -33,8 +33,10 @@ const LANGS = { en, hi, kn, ta, ur };
 // Google's language codes (Urdu voices are listed under India).
 const CODE = { en: 'en-IN', hi: 'hi-IN', kn: 'kn-IN', ta: 'ta-IN', ur: 'ur-IN' };
 const key = process.env.GOOGLE_TTS_KEY;
-const pitch = Number(process.env.PITCH ?? 4);
-const rate = Number(process.env.RATE ?? 0.85);
+const pitch = Number(process.env.PITCH ?? 0);
+const rate = Number(process.env.RATE ?? 0.9);
+// Male WaveNet voices for each language. If one is not available, any male voice is used.
+const MALE_VOICE = { en: 'en-IN-Wavenet-B', hi: 'hi-IN-Wavenet-B', kn: 'kn-IN-Wavenet-B', ta: 'ta-IN-Wavenet-B', ur: 'ur-IN-Wavenet-B' };
 const which = process.argv[2];
 
 // node tools/make-audio.mjs list ta  → prints every word and letter to record, one per line.
@@ -67,9 +69,9 @@ function textsFor(cfg) {
   return out;
 }
 
-async function synth(text, langId, isLetter) {
-  const voice = { languageCode: CODE[langId], ssmlGender: 'FEMALE' };
-  if (process.env.VOICE) voice.name = process.env.VOICE;
+async function synth(text, langId, isLetter, voiceName = process.env.VOICE || MALE_VOICE[langId]) {
+  const voice = { languageCode: CODE[langId], ssmlGender: 'MALE' };
+  if (voiceName) voice.name = voiceName;
   const res = await fetch(`https://texttospeech.googleapis.com/v1/text:synthesize?key=${encodeURIComponent(key)}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -79,6 +81,8 @@ async function synth(text, langId, isLetter) {
       audioConfig: { audioEncoding: 'MP3', pitch, speakingRate: isLetter ? rate * 0.8 : rate, sampleRateHertz: 24000 },
     }),
   });
+  // The named voice may not exist for this language: try again with any male voice.
+  if (res.status === 400 && voiceName && !process.env.VOICE) return synth(text, langId, isLetter, null);
   if (!res.ok) throw new Error(`${res.status} ${await res.text()}`);
   return Buffer.from((await res.json()).audioContent, 'base64');
 }

@@ -65,10 +65,22 @@ export function drawCard(canvas, data) {
   const name = (data.name || '').trim();
   ctx.fillStyle = '#ffffff';
   fitText(ctx, name || 'My streak', W - 140, 92);
-  ctx.fillText(name || 'My streak', W / 2, 320);
-  ctx.font = `500 40px ${FONT}`;
-  ctx.fillStyle = 'rgba(255,255,255,0.8)';
-  ctx.fillText(name ? 'is on a' : 'I am on a', W / 2, 385);
+  ctx.fillText(name || 'My streak', W / 2, data.title ? 300 : 320);
+  if (data.title) {
+    // The player's title, for example "Explorer · ஆய்வாளர்", in a soft pill.
+    fitText(ctx, data.title, W - 260, 40, 700);
+    const tw = ctx.measureText(data.title).width + 60;
+    ctx.fillStyle = 'rgba(255,255,255,0.16)';
+    rr(ctx, W / 2 - tw / 2, 330, tw, 60, 30);
+    ctx.fill();
+    ctx.fillStyle = '#e3eeff';
+    ctx.fillText(data.title, W / 2, 373);
+  }
+  if (!data.title) {
+    ctx.font = `500 40px ${FONT}`;
+    ctx.fillStyle = 'rgba(255,255,255,0.8)';
+    ctx.fillText(name ? 'is on a' : 'I am on a', W / 2, 385);
+  }
 
   // Big streak number
   ctx.font = `150px ${FONT}`;
@@ -101,8 +113,9 @@ export function drawCard(canvas, data) {
   data.games.forEach((g, k) => {
     const cx = px + colW * k + colW / 2;
     ctx.fillStyle = 'rgba(255,255,255,0.75)';
-    fitText(ctx, g.name, colW - 16, 30, 600);
-    ctx.fillText(g.name, cx, py + 60);
+    const label = g.short || g.name;
+    fitText(ctx, label, colW - 16, 30, 600);
+    ctx.fillText(label, cx, py + 60);
     ctx.fillStyle = '#ffffff';
     ctx.font = `800 52px ${FONT}`;
     ctx.fillText(`🔥 ${g.streak}`, cx, py + 130);

@@ -37,6 +37,12 @@
       <symbol id="i-levels" viewBox="0 0 24 24"><rect x="3" y="3" width="7.5" height="7.5" rx="1.8" fill="currentColor"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.8" fill="none" stroke="currentColor" stroke-width="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.8" fill="none" stroke="currentColor" stroke-width="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.8" fill="currentColor"/></symbol>
       <symbol id="i-speaker" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
       <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M4 20.5A2.5 2.5 0 0 1 6.5 18H20v3H6.5A2.5 2.5 0 0 1 4 20.5zM9 7.5h7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+      <symbol id="i-flame" viewBox="0 0 24 24"><path d="M12 21c-3.9 0-6.5-2.6-6.5-6.1 0-3.4 2.6-5.3 3.6-8.4.4 1.9 1.5 3 2.6 3.6.2-2.5 1.4-4.6 3.4-6.1-.3 2.6.9 4.4 2.2 6 1 1.3 1.7 2.8 1.7 4.9 0 3.5-3 6.1-7 6.1z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+      <symbol id="i-award" viewBox="0 0 24 24"><circle cx="12" cy="9" r="5.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8.8 13.6 7.5 21l4.5-2.4 4.5 2.4-1.3-7.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+      <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 19.5h16M6 15.5l4-4.5 3.2 2.6L18.5 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3.5 12h17M12 3.5c2.4 2.4 3.6 5.2 3.6 8.5s-1.2 6.1-3.6 8.5c-2.4-2.4-3.6-5.2-3.6-8.5s1.2-6.1 3.6-8.5z" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+      <symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m15.2 8.8-1.9 4.5-4.5 1.9 1.9-4.5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+      <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.8" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M4.8 20c.9-3.6 3.8-5.5 7.2-5.5s6.3 1.9 7.2 5.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
       <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 2.8l2.8 5.8 6.3.9-4.6 4.4 1.1 6.3L12 17.2l-5.6 3 1.1-6.3-4.6-4.4 6.3-.9z"/></symbol>
     </defs>
   </svg>
@@ -61,6 +67,7 @@
     <!-- Home: games only -->
     <section id="view-home" class="view">
       <button class="lang-pill" id="home-lang-pill" aria-label="Change language"></button>
+      <p class="greet" id="greet"></p>
       <div class="cards tiles">
         <button class="card gtile wide course-card" data-game="course" id="card-course" hidden>
           <svg class="card-art" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 18c-6-5-15-6-24-5v36c9-1 18 0 24 5 6-5 15-6 24-5V13c-9-1-18 0-24 5z" fill="#e9eff7" stroke="#1e4f91" stroke-width="3" stroke-linejoin="round"/><path d="M32 18v36" stroke="#1e4f91" stroke-width="3"/><circle cx="20" cy="31" r="6" fill="#8fc0ff"/><path d="M38 28h11M38 35h11M38 42h8M14 42h11" stroke="#5a80b5" stroke-width="3" stroke-linecap="round"/></svg>
@@ -79,7 +86,7 @@
           <span class="card-level" id="card-level-memory"></span>
         </button>
         <button class="card gtile" data-game="guess">
-          <svg class="card-art" viewBox="0 0 64 64" aria-hidden="true"><rect x="4" y="8" width="16" height="16" rx="3" fill="#2e8a6a"/><rect x="24" y="8" width="16" height="16" rx="3" fill="#ad832b"/><rect x="44" y="8" width="16" height="16" rx="3" fill="#8892a2"/><rect x="4" y="28" width="16" height="16" rx="3" fill="#2e8a6a"/><rect x="24" y="28" width="16" height="16" rx="3" fill="#2e8a6a"/><rect x="44" y="28" width="16" height="16" rx="3" fill="#3d73bf"/><rect x="4" y="48" width="16" height="12" rx="3" fill="none" stroke="#a0a8b4" stroke-width="2"/><rect x="24" y="48" width="16" height="12" rx="3" fill="none" stroke="#a0a8b4" stroke-width="2"/><rect x="44" y="48" width="16" height="12" rx="3" fill="none" stroke="#a0a8b4" stroke-width="2"/></svg>
+          <svg class="card-art" viewBox="0 0 64 64" aria-hidden="true"><rect x="4" y="8" width="16" height="16" rx="3" fill="#3d73bf"/><rect x="24" y="8" width="16" height="16" rx="3" fill="#9fb3cc"/><rect x="44" y="8" width="16" height="16" rx="3" fill="#c9d4e2"/><rect x="4" y="28" width="16" height="16" rx="3" fill="#3d73bf"/><rect x="24" y="28" width="16" height="16" rx="3" fill="#3d73bf"/><rect x="44" y="28" width="16" height="16" rx="3" fill="#3d73bf"/><rect x="4" y="48" width="16" height="12" rx="3" fill="none" stroke="#a0a8b4" stroke-width="2"/><rect x="24" y="48" width="16" height="12" rx="3" fill="none" stroke="#a0a8b4" stroke-width="2"/><rect x="44" y="48" width="16" height="12" rx="3" fill="none" stroke="#a0a8b4" stroke-width="2"/></svg>
           <span class="card-name">Guess the Word</span>
           <span class="card-level" id="card-level-guess"></span>
         </button>
@@ -247,26 +254,30 @@
       <span><b id="profile-name">Player</b><small id="profile-sub">Tap to add your name</small></span>
     </button>
     <div class="drawer-goal">
-      <div class="goal-head"><span>🎯 Daily goal</span><b id="goal-text">0 / 10 min</b></div>
-      <div class="segmented four" id="set-goal" role="radiogroup" aria-label="Daily goal">
-        <button role="radio" data-goal="5">5m</button><button role="radio" data-goal="10">10m</button><button role="radio" data-goal="15">15m</button><button role="radio" data-goal="20">20m</button>
-      </div>
+      <div class="goal-head"><span>Today</span><b id="goal-text">0 / 10 min</b></div>
+      <div class="goal-bar"><span id="goal-bar"></span></div>
     </div>
+    <p class="drawer-head">Your journey</p>
     <nav class="drawer-list">
-      <button class="drawer-item" id="home-streak"><span class="di-ico">🔥</span><span class="di-main">Streak<small id="home-streak-sub"></small></span><b id="home-streak-num">0</b><span class="di-pill" id="home-freezes">🧊 0</span></button>
-      <button class="drawer-item" data-go="insights"><span class="di-ico">📈</span><span class="di-main">My Progress<small id="card-level-insights"></small></span></button>
-      <button class="drawer-item" id="btn-wordbook"><span class="di-ico">📚</span><span class="di-main">My Word Book<small id="wordbook-count"></small></span></button>
-      <details class="drawer-fold" open>
-        <summary><span class="di-ico">🌐</span>Languages</summary>
-        <p class="fold-label">Learning</p>
-        <div class="chips" id="home-lang"></div>
-        <p class="fold-label">I speak <small>(meanings shown in)</small></p>
-        <div class="chips" id="native-chips"></div>
-      </details>
-      <button class="drawer-item" id="btn-settings"><span class="di-ico">⚙️</span><span class="di-main">Settings</span></button>
+      <button class="drawer-item" id="home-streak"><svg class="di-ico"><use href="#i-flame"/></svg><span class="di-main">Streak<small id="home-streak-sub"></small></span><b class="di-num" id="home-streak-num">0</b><span class="di-pill" id="home-freezes">🧊 0</span></button>
+      <button class="drawer-item" id="btn-achievements"><svg class="di-ico"><use href="#i-award"/></svg><span class="di-main">Achievements<small id="ach-sub"></small></span></button>
+      <button class="drawer-item" data-go="insights"><svg class="di-ico"><use href="#i-chart"/></svg><span class="di-main">My Progress<small id="card-level-insights"></small></span></button>
+      <button class="drawer-item" id="btn-wordbook"><svg class="di-ico"><use href="#i-book"/></svg><span class="di-main">My Word Book<small id="wordbook-count"></small></span></button>
+    </nav>
+    <p class="drawer-head">Languages</p>
+    <details class="drawer-fold" id="lang-fold">
+      <summary><svg class="di-ico"><use href="#i-globe"/></svg><span class="di-main">Change languages<small id="lang-summary"></small></span></summary>
+      <p class="fold-label">Learning</p>
+      <div class="chips" id="home-lang"></div>
+      <p class="fold-label">I speak <small>(meanings shown in)</small></p>
+      <div class="chips" id="native-chips"></div>
+    </details>
+    <p class="drawer-head">App</p>
+    <nav class="drawer-list">
+      <button class="drawer-item" id="btn-settings"><svg class="di-ico"><use href="#i-settings"/></svg><span class="di-main">Settings<small id="settings-sub">Account, voice, theme</small></span></button>
+      <button class="drawer-item" id="btn-tour"><svg class="di-ico"><use href="#i-compass"/></svg><span class="di-main">Show me around</span></button>
+      <button class="drawer-item" id="btn-help-home"><svg class="di-ico"><use href="#i-help"/></svg><span class="di-main">How to play</span></button>
       <button class="drawer-item" id="home-cloud" hidden></button>
-      <button class="drawer-item" id="btn-tour"><span class="di-ico">🧭</span><span class="di-main">Show me around</span></button>
-      <button class="drawer-item" id="btn-help-home"><span class="di-ico">❓</span><span class="di-main">How to play</span></button>
     </nav>
     <p class="drawer-links"><a href="about.html">About</a> · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · <a href="contact.html">Contact</a></p>
     <p class="drawer-foot">Word Games India · © 2026 StatsTech</p>
@@ -331,6 +342,16 @@
     <p class="muted countdown" id="result-countdown" hidden></p>
   </dialog>
 
+  <dialog id="dlg-achv">
+    <button class="close" data-close aria-label="Close">✕</button>
+    <div class="achv-hero">
+      <p class="achv-title" id="achv-title"></p>
+      <p class="muted small" id="achv-next"></p>
+      <div class="goal-bar"><span id="achv-bar"></span></div>
+    </div>
+    <div class="achv-list" id="achv-list"></div>
+  </dialog>
+
   <dialog id="dlg-streak">
     <button class="close" data-close aria-label="Close">✕</button>
     <div class="streak-hero"><span class="flame">🔥</span><b id="st-current">0</b><span>day streak</span></div>
@@ -345,14 +366,10 @@
         <li>Each game also has its own streak.</li>
         <li>🧊 A streak freeze saves your main streak if you miss a day. It is used automatically.</li>
         <li>You earn one freeze for every 7 days in a row, and can hold up to 2.</li>
-        <li>🏆 Badges at 3, 7, 14, 30, 50, 100, 200 and 365 days.</li>
       </ul>
     </details>
-    <h3>Share your achievement</h3>
-    <label class="name-field">Your name on the card
-      <input id="st-name" maxlength="24" autocomplete="nickname" placeholder="Type your name">
-    </label>
-    <p class="muted small">Your name stays on this phone. It is only put on the image you create.</p>
+    <h3>Share your streak</h3>
+    <p class="muted small center" id="st-who"></p>
     <img id="st-card" alt="Your streak card">
     <div class="share-row">
       <button class="primary" id="st-share">Share image</button>
@@ -452,13 +469,15 @@
   <dialog id="dlg-settings">
     <button class="close" data-close aria-label="Close">✕</button>
     <h2>Settings</h2>
-    <div class="account" id="acct" hidden>
+    <p class="set-head">Account</p>
+    <div class="account" id="acct">
       <div id="acct-out">
-        <p class="acct-why">☁️ Save progress on any device</p>
+        <p class="acct-why">Sign in to keep your progress, name and title safe on any phone.</p>
         <button class="google-btn" id="btn-google">
           <svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
           Sign in with Google
         </button>
+        <p class="muted small center" id="acct-note">Playing as a guest. Your progress is saved on this phone.</p>
       </div>
       <div id="acct-in" hidden>
         <div class="acct-user">
@@ -472,9 +491,12 @@
         </div>
       </div>
     </div>
+    <p class="set-head">Play</p>
     <div class="setting column">
-      <span>Word language</span>
-      <div class="chips" id="settings-lang"></div>
+      <span>Daily goal</span>
+      <div class="segmented four" id="set-goal" role="radiogroup" aria-label="Daily goal">
+        <button role="radio" data-goal="5">5 min</button><button role="radio" data-goal="10">10 min</button><button role="radio" data-goal="15">15 min</button><button role="radio" data-goal="20">20 min</button>
+      </div>
     </div>
     <div class="setting column">
       <span>Appearance</span>
@@ -496,11 +518,11 @@
     <div class="setting column">
       <span>Voice for words</span>
       <div class="segmented" id="set-voice" role="radiogroup" aria-label="Voice for words">
-        <button role="radio" data-voice="kid">🧒 Child-like</button>
-        <button role="radio" data-voice="clear">🐢 Slow &amp; clear</button>
-        <button role="radio" data-voice="natural">🗣️ Natural</button>
+        <button role="radio" data-voice="natural">Natural</button>
+        <button role="radio" data-voice="clear">Slow &amp; clear</button>
       </div>
       <button class="secondary small-btn" id="voice-test">🔊 Try it</button>
+      <small class="muted" id="voice-note">A calm male voice is chosen when your phone has one. To change your phone's voice: Settings → Accessibility → Text-to-speech → Google → ⚙ → Install voice data → pick a male voice for each language.</small>
     </div>
     <label class="setting"><span>Sound effects</span><input type="checkbox" id="set-sounds"></label>
     <label class="setting"><span>High contrast colours</span><input type="checkbox" id="set-contrast"></label>

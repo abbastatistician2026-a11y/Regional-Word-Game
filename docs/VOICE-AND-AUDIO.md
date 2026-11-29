@@ -5,23 +5,16 @@
 Every 🔊 button works in this order:
 
 1. **A recorded clip, if one exists.** The app looks in `audio/<language>/index.json`. Today these files are empty (`{}`), so this step is skipped.
-2. **The phone's own voice (text-to-speech).** The app picks the best voice the phone has for the language. It prefers Google, "Natural" and "Neural" voices in the exact language (for example Tamil, India). It then applies the player's **Voice** setting (Menu → Settings):
+2. **The phone's own voice (text-to-speech).** The app picks the best voice the phone has for the language and **prefers a male voice**, at its natural pitch. Single letters are said more slowly than words, so each sound is clear. The **Voice** setting (Menu → Settings) has two choices:
 
 | Setting | What it does |
 |---|---|
-| 🧒 Child-like (default) | A higher, brighter pitch and a little slower |
-| 🐢 Slow & clear | Normal pitch and slower, for careful listening |
-| 🗣️ Natural | The voice as it is |
+| Natural (default) | Calm and clear, slightly slower than normal speech |
+| Slow & clear | Slower again, for careful listening |
 
-Single letters are always said more slowly than words, so each sound is clear.
+**Limits of phone voices:** on most Android phones, Chrome offers only the voice chosen in the phone's settings, so the app cannot always pick a male one itself. Players can choose one in Settings → Accessibility → Text-to-speech → Google → ⚙ → Install voice data → pick a male voice for each language. Many phones also have no Urdu voice.
 
-**Limits of phone voices:**
-
-- The voice changes from phone to phone.
-- Raising the pitch makes an adult voice sound younger, but not like a real child.
-- Many phones have no Urdu voice. Some have no Kannada voice until the player installs one (Settings → Accessibility → Text-to-speech → Google → Install voice data).
-
-## Getting a real child-like voice on every phone
+## Getting the same male voice on every phone
 
 Add recorded clips. Then every player hears the same clear voice, even offline and even without a voice installed.
 
@@ -36,9 +29,10 @@ Add recorded clips. Then every player hears the same clear voice, even offline a
 GOOGLE_TTS_KEY=your-key node tools/make-audio.mjs all
 ```
 
-5. Listen to a few clips in `audio/ta/` and the other folders. To adjust the sound:
-   - `PITCH=6` sounds younger and `PITCH=2` sounds closer to an adult (the default is 4);
-   - `VOICE=ta-IN-Wavenet-A` picks a specific voice;
+5. Listen to a few clips in `audio/ta/` and the other folders. The tool uses a male WaveNet voice for each language (for example `ta-IN-Wavenet-B`) at natural pitch. To adjust the sound:
+   - `PITCH=-2` sounds a little deeper;
+   - `RATE=0.8` is slower;
+   - `VOICE=hi-IN-Wavenet-C` picks a different male voice;
    - delete a folder's clips and run again.
 6. In `sw.js`, change `VERSION`, then commit and push.
 
@@ -46,7 +40,7 @@ All words in all five languages come to about 2,100 short clips, roughly 12–18
 
 ### Option B: real recordings (best quality)
 
-Ask a child (with a parent's written permission) or a voice artist to read each word and letter, then:
+Ask a male voice artist or a teacher with clear pronunciation to read each word and letter, then:
 
 1. Save each recording as an mp3 file, for example `audio/ta/12.mp3`.
 2. List each file in `audio/ta/index.json` like this: `{ "மயில்": "12.mp3", "பால்": "13.mp3" }`.

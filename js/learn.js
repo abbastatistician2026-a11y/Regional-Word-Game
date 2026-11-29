@@ -101,18 +101,17 @@ function tamilSounds(tokens) {
 // ---------------- Spoken pronunciation ----------------
 // 1. If a recorded clip exists (audio/<lang>/index.json lists it), play that: clips can be a real
 //    child's voice or a high-quality generated voice (see tools/make-audio.mjs).
-// 2. Otherwise use the phone's best voice for the language, tuned by the "Voice" setting:
-//    kid   = brighter, child-like pitch, a little slower (the default)
-//    clear = normal pitch, slower, for careful listening
-//    natural = the voice as it is
+// 2. Otherwise use the phone's best voice for the language, preferring a male voice, at its
+//    natural pitch, a little slower than normal so every letter is clear:
+//    natural = calm, clear speed (the default)
+//    clear   = slower, for careful listening
 
 export const VOICE_STYLES = {
-  kid: { pitch: 1.45, rate: 0.85, letterRate: 0.7 },
-  clear: { pitch: 1.05, rate: 0.72, letterRate: 0.6 },
-  natural: { pitch: 1, rate: 0.95, letterRate: 0.8 },
+  natural: { pitch: 1, rate: 0.88, letterRate: 0.72 },
+  clear: { pitch: 1, rate: 0.72, letterRate: 0.6 },
 };
-let voiceStyle = 'kid';
-export function setVoiceStyle(style) { if (VOICE_STYLES[style]) voiceStyle = style; }
+let voiceStyle = 'natural';
+export function setVoiceStyle(style) { voiceStyle = VOICE_STYLES[style] ? style : 'natural'; }
 
 let voices = [];
 function loadVoices() {
@@ -126,11 +125,12 @@ if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
 
 // Higher-quality voices usually carry one of these words in their name.
 const GOOD = /(google|neural|natural|enhanced|premium|wavenet|online)/i;
-// Lighter, higher voices sound closer to a child once the pitch is raised.
-const LIGHT = /(female|woman|girl|child|kid|swara|kalpana|heera|lekha|veena|pallavi|sapna|neerja|valluvar|uzma|seema|gul)/i;
+// Known male voices (Microsoft, Apple, Google Cloud) and names that say "male".
+const MALE = /(\bmale\b|\bman\b|madhur|hemant|prabhat|ravi|rishi|aarav|kunal|valluvar|gagan|salman|asad|daniel|arthur|wavenet-b|wavenet-c|neural2-b)/i;
+const FEMALE = /(female|woman|girl|swara|kalpana|heera|lekha|veena|pallavi|sapna|neerja|uzma|gul\b|seema|aditi|raveena|shruti|isha)/i;
 
-/** Scores every installed voice for a language and returns the best one. */
-export function pickVoice(list, code, style = voiceStyle) {
+/** Scores every installed voice for a language and returns the best one (male preferred). */
+export function pickVoice(list, code) {
   const want = code.toLowerCase();
   const lang = want.split('-')[0];
   let best = null;
@@ -139,9 +139,9 @@ export function pickVoice(list, code, style = voiceStyle) {
     const vl = String(v.lang || '').replace('_', '-').toLowerCase();
     if (!vl.startsWith(lang)) continue;
     let score = vl === want ? 40 : 20;
-    if (GOOD.test(v.name)) score += 15;
-    if (style === 'kid' && LIGHT.test(v.name)) score += 6;
-    if (/\bmale\b/i.test(v.name) && style === 'kid') score -= 4;
+    if (GOOD.test(v.name)) score += 10;
+    if (MALE.test(v.name)) score += 12;
+    else if (FEMALE.test(v.name)) score -= 6;
     if (v.default) score += 1;
     if (score > bestScore) { best = v; bestScore = score; }
   }

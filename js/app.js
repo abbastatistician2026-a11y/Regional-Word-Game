@@ -1,7 +1,7 @@
 // App shell: home screen, language choice, settings and switching between games.
 import { createScript, buildWordList, localDateKey } from './engine.js';
 import {
-  normalizeStreaks, reconcile, recordPlay, overallStreak, gameStreak, recentDays, STREAK_BADGES,
+  normalizeStreaks, reconcile, recordPlay, overallStreak, gameStreak, recentDays,
 } from './streaks.js';
 import { drawCard, canvasToBlob } from './card.js';
 import { initCloud } from './cloud-ui.js';
@@ -30,6 +30,7 @@ import insights from './games/insights.js';
 import { touch, setPlaying, levelDone, practiseWords, reloadAnalytics, getAnalytics } from './analytics.js';
 import { memorySummary } from './stats-model.js';
 import { courseDays } from './course-data.js';
+import { ACHIEVEMENTS, evaluate as evaluateAchievements, titleFor, localName } from './achievements.js';
 import { setSounds } from './sfx.js';
 import { submitResearchToCloud } from './cloud-ui.js';
 
@@ -86,8 +87,11 @@ function learnHelpers() {
   };
 }
 
+// The old child-like voice is gone: anyone who chose it now gets the natural voice.
+const voiceSetting = () => (settings.voice === 'clear' ? 'clear' : 'natural');
+
 function renderVoiceSetting() {
-  const v = settings.voice || 'kid';
+  const v = voiceSetting();
   document.querySelectorAll('#set-voice button').forEach((b) => {
     b.classList.toggle('active', b.dataset.voice === v);
     b.setAttribute('aria-checked', String(b.dataset.voice === v));
@@ -148,7 +152,9 @@ function init() {
     if (!lang) $('dlg-lang').showModal();
   });
   setSounds(settings.sounds !== false);
-  setVoiceStyle(settings.voice || 'kid');
+  setVoiceStyle(voiceSetting());
+  // Achievements already earned before this version are recorded quietly (no burst of messages).
+  if (!settings.achieved) { settings.achieved = achievementState().list.filter((x) => x.earned).map((x) => x.id); saveSettings(); }
   initCloud({ onRemoteChange: refreshFromStorage });
   setTimeout(() => shareResearch().catch(() => {}), 6000);
   window.addEventListener('hashchange', route);
@@ -239,7 +245,7 @@ function buildLangChips() {
     b.addEventListener('click', () => setLanguage(cfg.id));
     big.appendChild(b);
   }
-  for (const id of ['home-lang', 'settings-lang']) {
+  for (const id of ['home-lang']) {
     const box = $(id);
     box.innerHTML = '';
     for (const cfg of Object.values(LANGS)) {
@@ -441,12 +447,19 @@ function bind() {
   $('remind-3').addEventListener('click', () => { $('dlg-remind').close(); chooseReminders(3); });
   $('remind-no').addEventListener('click', () => $('dlg-remind').close());
   $('btn-result-streak').addEventListener('click', openStreak);
-  let nameTimer = null;
-  $('st-name').addEventListener('input', (e) => {
-    settings.name = e.target.value.slice(0, 24);
-    saveSettings();
-    clearTimeout(nameTimer);
-    nameTimer = setTimeout(renderCard, 200);
+  $('btn-achievements').addEventListener('click', () => { closeDrawer(); openAchievements(); });
+  // Signing in with Google gives the player's name, if they have not typed one.
+  // Wait until the cloud copy has been downloaded, so a name saved there is never overwritten.
+  window.addEventListener('rwg:user', (e) => {
+    const u = e.detail;
+    if (!u || !u.name) return;
+    setTimeout(() => {
+      Object.assign(settings, store.get('rwg:settings', {}));
+      if (settings.name) return;
+      settings.name = u.name.split(' ')[0].slice(0, 24);
+      saveSettings();
+      renderChrome();
+    }, 3000);
   });
   $('st-share').addEventListener('click', shareCard);
   $('st-download').addEventListener('click', downloadCard);
@@ -513,9 +526,9 @@ function playedToday(game, meta = {}) {
   for (const e of events) {
     if (e.type === 'day') notes.push(e.current === 1 ? '🔥 Streak started: day 1' : `🔥 ${e.current}-day streak!`);
     if (e.type === 'freeze') notes.push('🧊 You earned a streak freeze');
-    if (e.type === 'badge') notes.push(`🏆 ${e.days}-day streak badge!`);
     if (e.type === 'frozen') notes.push(`🧊 A freeze saved your streak`);
   }
+  notes.push(...newAchievements());
   return notes;
 }
 
@@ -536,7 +549,7 @@ function openStreak() {
   $('st-row').innerHTML = statCells([
     [streaks.overall.best, 'Best streak'],
     [`${'🧊'.repeat(streaks.freezes) || 0}`, 'Freezes'],
-    [streaks.badges.length, 'Badges'],
+    [`${achievementState().earned}/${ACHIEVEMENTS.length}`, 'Achievements'],
   ]);
   const names = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
   $('st-week').innerHTML = recentDays(streaks, today, 7).map((d) => {
@@ -548,8 +561,9 @@ function openStreak() {
     const cur = gameStreak(streaks, g.id, today);
     const best = (streaks.games[g.id] && streaks.games[g.id].best) || 0;
     return `<div class="game-streak"><span>${g.name}</span><b>🔥 ${cur}</b><small>best ${best}</small></div>`;
-  }).join('') + `<div class="badges">${STREAK_BADGES.map((b) => `<span class="badge${streaks.badges.includes(b) ? ' got' : ''}">🏆 ${b}</span>`).join('')}</div>`;
-  $('st-name').value = settings.name || '';
+  }).join('');
+  const { title } = achievementState();
+  $('st-who').textContent = settings.name ? `The card shows: ${settings.name} · ${title.en}` : 'Add your name in the menu (tap your profile) to show it on the card.';
   renderCard();
   $('dlg-streak').showModal();
 }
@@ -561,13 +575,15 @@ function cardData() {
   const site = (location.host + location.pathname).replace(/index\.html$/, '').replace(/\/$/, '');
   return {
     name: settings.name || '',
+    title: settings.name ? titleText(achievementState().title) : '',
     current: overallStreak(streaks, today),
     best: streaks.overall.best,
     freezes: streaks.freezes,
     games: Object.values(GAMES).map((g) => ({
       name: g.name,
+      short: { riddle: 'Riddle', memory: 'Memory', guess: 'Guess', search: 'Search', connect: 'Connect' }[g.id],
       streak: gameStreak(streaks, g.id, today),
-      sub: g.cardLabel ? 'Daily' : `${DIFF_NAME[getDifficulty()]} · Level ${lang ? g.levelOf(lang.cfg.id) : 1}`,
+      sub: g.cardLabel ? 'Daily' : `Level ${lang ? g.levelOf(lang.cfg.id) : 1}`,
     })),
     badges: streaks.badges,
     language: lang ? lang.cfg.name : '',
@@ -768,12 +784,18 @@ function renderChrome() {
   const name = settings.name || '';
   const initials = name ? name.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase() : '🙂';
   $('profile-avatar').textContent = initials;
+  const { title, earned } = achievementState();
   $('profile-name').textContent = name || 'Player';
-  $('profile-sub').textContent = name ? 'Edit profile' : 'Tap to add your name';
+  const h = new Date().getHours();
+  const hello = h < 5 ? 'Peaceful night' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+  $('greet').textContent = `${hello}${name ? `, ${name.split(' ')[0]}` : ''} · ${titleText(title)}`;
+  $('profile-sub').textContent = titleText(title);
+  $('ach-sub').textContent = `${earned} of ${ACHIEVEMENTS.length} earned`;
   const mins = todayMinutes();
   const goal = goalMinutes();
   const frac = Math.min(1, mins / goal);
   $('goal-text').textContent = `${Math.floor(mins)} / ${goal} min`;
+  $('goal-bar').style.width = `${Math.round(frac * 100)}%`;
   document.querySelectorAll('#set-goal [data-goal]').forEach((b) => b.classList.toggle('active', Number(b.dataset.goal) === goal));
   const c = 2 * Math.PI * 15.5;
   $('goal-ring').style.strokeDasharray = `${c * frac} ${c}`;
@@ -782,6 +804,8 @@ function renderChrome() {
   if (lang) {
     const n = lang.cfg.nativeName;
     $('home-lang-pill').innerHTML = `🌐 ${n ? `${esc(n)} · ` : ''}${esc(lang.cfg.name)} <span aria-hidden="true">▾</span>`;
+    const nat = LANGS[settings.native || 'en'];
+    $('lang-summary').textContent = `Learning ${lang.cfg.name} · meanings in ${nat ? nat.name : 'English'}`;
   }
 }
 
@@ -789,6 +813,7 @@ function checkGoal() {
   const today = localDateKey();
   if (settings.goalDoneDay === today || todayMinutes() < goalMinutes()) return;
   settings.goalDoneDay = today;
+  settings.goalDays = (settings.goalDays || 0) + 1;
   saveSettings();
   sfx('done');
   haptic('right');
@@ -803,6 +828,70 @@ function openProfile() {
   const words = lang ? store.get(wordBookKey(lang.cfg.id), []).length : 0;
   $('profile-stats').outerHTML = statCells([[overallStreak(streaks, localDateKey()), 'Streak'], [Math.round(mins), 'Minutes'], [words, 'Words']]).replace('class="stat-row"', 'class="stat-row" id="profile-stats"');
   $('dlg-profile').showModal();
+}
+
+// ---------- achievements and title ----------
+/** Numbers the achievements are based on, across all languages. */
+function playerStats() {
+  const a = getAnalytics();
+  const levels = Object.values(a.days).reduce((t, d) => t + Object.values(d.levels || {}).reduce((x, n) => x + n, 0), 0);
+  let words = 0;
+  let langs = 0;
+  let riddles = 0;
+  let lessons = 0;
+  let hard = 0;
+  for (const id of Object.keys(LANGS)) {
+    const wb = store.get(wordBookKey(id), []).length;
+    words += wb;
+    if (wb >= 10) langs++;
+    riddles += store.get(`rwg:${id}:riddle:progress`, {}).correct || 0;
+    lessons += store.get(`rwg:${id}:course`, {}).lesson || 0;
+    for (const g of ['guess', 'search', 'connect', 'memory']) hard += Math.max(0, (store.get(`rwg:${id}:${g}:hard:progress`, {}).level || 1) - 1);
+  }
+  return { levels, streak: streaks.overall.best || 0, words, langs, riddles, lessons, hard, goals: settings.goalDays || 0 };
+}
+
+function achievementState() {
+  const list = evaluateAchievements(playerStats());
+  const earned = list.filter((x) => x.earned).length;
+  return { list, earned, title: titleFor(earned) };
+}
+
+/** "Explorer · ஆய்வாளர்": the title in English and in the language being learned. */
+function titleText(t) {
+  const local = lang ? localName(t, lang.cfg.id) : t.en;
+  return local !== t.en ? `${t.en} · ${local}` : t.en;
+}
+
+/** Notes for achievements earned since last time (also remembers them). */
+function newAchievements() {
+  const { list } = achievementState();
+  const seen = new Set(settings.achieved || []);
+  const fresh = list.filter((x) => x.earned && !seen.has(x.id));
+  if (!fresh.length) return [];
+  settings.achieved = list.filter((x) => x.earned).map((x) => x.id);
+  saveSettings();
+  return fresh.map((x) => `${x.icon} ${x.en}${lang && x[lang.cfg.id] ? ` · ${x[lang.cfg.id]}` : ''}`);
+}
+
+function openAchievements() {
+  const { list, earned, title } = achievementState();
+  const id = lang ? lang.cfg.id : 'en';
+  const cfg = lang ? lang.cfg : null;
+  $('achv-title').innerHTML = `${esc(settings.name || 'Player')} · <b>${esc(titleText(title))}</b>`;
+  $('achv-next').textContent = title.next
+    ? `${earned} of ${list.length} achievements · ${title.next.min - earned} more to become ${title.next.en}`
+    : `${earned} of ${list.length} achievements · the highest title`;
+  $('achv-bar').style.width = `${Math.round((earned / list.length) * 100)}%`;
+  const font = cfg ? ` style="font-family:${cfg.font}" dir="${cfg.dir}"` : '';
+  $('achv-list').innerHTML = list.map((x) => {
+    const local = localName(x, id);
+    const progress = x.earned ? 'Earned' : `${Math.min(x.value, x.goal)} / ${x.goal}`;
+    return `<div class="achv${x.earned ? ' got' : ''}"><span class="achv-ico">${x.icon}</span>
+      <span class="achv-main">${local !== x.en ? `<b${font}>${esc(local)}</b><small>${esc(x.en)} · ${esc(x.desc)}</small>` : `<b>${esc(x.en)}</b><small>${esc(x.desc)}</small>`}</span>
+      <span class="achv-prog">${progress}</span></div>`;
+  }).join('');
+  $('dlg-achv').showModal();
 }
 
 // ---------- about you (optional) and consent ----------
