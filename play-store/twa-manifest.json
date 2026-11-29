@@ -1,6 +1,6 @@
 {
   "packageId": "com.statstech.wordgamesindia",
-  "host": "REPLACE-WITH-YOUR-DOMAIN",
+  "host": "wordgames.statstech.in",
   "name": "Word Games India",
   "launcherName": "Word Games",
   "display": "standalone",
@@ -14,8 +14,8 @@
   "backgroundColor": "#12305c",
   "enableNotifications": true,
   "startUrl": "/index.html",
-  "iconUrl": "https://REPLACE-WITH-YOUR-DOMAIN/icons/icon-512.png",
-  "maskableIconUrl": "https://REPLACE-WITH-YOUR-DOMAIN/icons/icon-512-maskable.png",
+  "iconUrl": "https://wordgames.statstech.in/icons/icon-512.png",
+  "maskableIconUrl": "https://wordgames.statstech.in/icons/icon-512-maskable.png",
   "monochromeIconUrl": "",
   "splashScreenFadeOutDuration": 300,
   "signingKey": {
@@ -29,17 +29,17 @@
       "name": "Daily Riddle",
       "shortName": "Riddle",
       "url": "/index.html#riddle",
-      "chosenIconUrl": "https://REPLACE-WITH-YOUR-DOMAIN/icons/icon-192.png"
+      "chosenIconUrl": "https://wordgames.statstech.in/icons/icon-192.png"
     },
     {
       "name": "Guess the Word",
       "shortName": "Guess",
       "url": "/index.html#guess",
-      "chosenIconUrl": "https://REPLACE-WITH-YOUR-DOMAIN/icons/icon-192.png"
+      "chosenIconUrl": "https://wordgames.statstech.in/icons/icon-192.png"
     }
   ],
   "generatorApp": "bubblewrap-cli",
-  "webManifestUrl": "https://REPLACE-WITH-YOUR-DOMAIN/manifest.json",
+  "webManifestUrl": "https://wordgames.statstech.in/manifest.json",
   "fallbackType": "customtabs",
   "features": {},
   "alphaDependencies": {
@@ -48,7 +48,7 @@
   "enableSiteSettingsShortcut": true,
   "isChromeOSOnly": false,
   "isMetaQuest": false,
-  "fullScopeUrl": "https://REPLACE-WITH-YOUR-DOMAIN/",
+  "fullScopeUrl": "https://wordgames.statstech.in/",
   "minSdkVersion": 21,
   "fingerprints": []
 }

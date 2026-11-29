@@ -1,0 +1,26 @@
+# Netlify hosting (free plan). Only the app's own files are published, so docs, tools,
+# tests and Play Store notes in this private repository stay private.
+[build]
+  command = "rm -rf dist && mkdir dist && cp -r index.html about.html contact.html privacy.html terms.html delete-account.html manifest.json sw.js css js icons audio .well-known dist/"
+  publish = "dist"
+
+# Play checks this file to link the Android app to the website.
+[[headers]]
+  for = "/.well-known/assetlinks.json"
+  [headers.values]
+    Content-Type = "application/json"
+    Access-Control-Allow-Origin = "*"
+
+# Phones must always check for a new service worker, so updates arrive quickly.
+[[headers]]
+  for = "/sw.js"
+  [headers.values]
+    Cache-Control = "no-cache"
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    X-Frame-Options = "DENY"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=()"

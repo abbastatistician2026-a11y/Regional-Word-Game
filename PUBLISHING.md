@@ -8,13 +8,11 @@ Work through the steps in order. ☐ = to do.
 
 ## 1. Website on its own domain ☐
 
-Play verifies that you own the website through a file at `https://YOUR-DOMAIN/.well-known/assetlinks.json`. That file must be at the **root** of a domain, so the usual project address (`username.github.io/Regional-Word-Game/`) will not work.
+Play verifies that you own the website through a file at `https://YOUR-DOMAIN/.well-known/assetlinks.json`. That file must be at the **root** of a domain or subdomain.
 
-Choose one:
-- **Recommended:** buy a domain (for example `wordgamesindia.in`, about ₹500–900 a year). You will need it for AdSense anyway. In the repository, open **Settings → Pages → Custom domain**, enter it, add the DNS records GitHub shows, and tick **Enforce HTTPS**.
-- **Free:** create a repository named exactly `YOUR-GITHUB-USERNAME.github.io` and put the game there. It is then served at the domain root.
+**Chosen setup:** host on **Netlify** (free, works with this private repository) at **`wordgames.statstech.in`**. The subdomain is free once you own `statstech.in`. `netlify.toml` already publishes only the app files and serves `assetlinks.json` correctly. Step-by-step: docs/NEXT-STEPS-AND-COSTS.md, Steps 2 and 3.
 
-The file `.nojekyll` (already included) makes GitHub Pages publish the `.well-known` folder.
+Alternative: GitHub Pages, which needs a public repository or a paid GitHub plan for a private one. The file `.nojekyll` (already included) makes Pages publish the `.well-known` folder.
 
 ## 2. Turn on the online services ☐
 
