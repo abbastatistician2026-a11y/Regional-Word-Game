@@ -46,6 +46,20 @@ const saveStreaks = () => store.set('rwg:streaks', streaks);
 let active = null; // current game module
 
 const saveSettings = () => store.set('rwg:settings', settings);
+
+// ---------- opening card (splash) ----------
+const SPLASH_MS = 2000;
+const splashDone = new Promise((resolve) => {
+  const wait = Math.max(0, SPLASH_MS - performance.now());
+  setTimeout(() => {
+    const el = document.getElementById('splash');
+    if (el) {
+      el.classList.add('out');
+      setTimeout(() => el.remove(), 450);
+    }
+    resolve();
+  }, wait);
+});
 const BRAND_HTML = document.getElementById('title').innerHTML;
 let feedbackDue = false;
 let remindDue = false;
@@ -123,13 +137,14 @@ function init() {
   buildLangChips();
   bind();
   bindResultDialog();
-  if (settings.lang && LANGS[settings.lang]) {
-    loadLanguage(settings.lang);
+  if (settings.lang && LANGS[settings.lang]) loadLanguage(settings.lang);
+  fillCountries();
+  // Screens and questions appear once the opening card has gone.
+  splashDone.then(async () => {
     route();
-  } else {
-    route();
-    $('dlg-lang').showModal();
-  }
+    if (!settings.consentAsked) await askConsent();
+    if (!lang) $('dlg-lang').showModal();
+  });
   setSounds(settings.sounds !== false);
   setVoiceStyle(settings.voice || 'kid');
   initCloud({ onRemoteChange: refreshFromStorage });
@@ -354,7 +369,7 @@ function bind() {
   });
   document.querySelectorAll('dialog').forEach((d) => {
     d.addEventListener('click', (e) => {
-      if (e.target.closest('[data-close]') || (e.target === d && d.id !== 'dlg-lang')) d.close();
+      if (e.target.closest('[data-close]') || (e.target === d && d.id !== 'dlg-lang' && d.id !== 'dlg-consent')) d.close();
     });
     if (d.id === 'dlg-lang') d.addEventListener('cancel', (e) => { if (!lang) e.preventDefault(); });
   });
@@ -371,7 +386,7 @@ function bind() {
   $('btn-help-home').addEventListener('click', () => { closeDrawer(); homeHelp(); });
   $('profile-btn').addEventListener('click', () => { closeDrawer(); openProfile(); });
   $('profile-save').addEventListener('click', () => {
-    settings.name = $('profile-input').value.trim().slice(0, 24);
+    readAbout('profile-fields');
     saveSettings();
     $('dlg-profile').close();
     renderChrome();
@@ -697,7 +712,7 @@ async function shareResearch() {
     const ok = await submitResearchToCloud({
       install: settings.installId, day, lang: lang ? lang.cfg.id : '', native: settings.native || 'en', minutes: Math.round(d.ms / 60000),
       levels: Object.values(d.levels || {}).reduce((s, n) => s + n, 0), answers: d.answers || 0,
-      correct: d.correct || 0, newWords: d.newWords || 0,
+      correct: d.correct || 0, newWords: d.newWords || 0, ...aboutForResearch(),
     }).catch(() => false);
     if (!ok) break;
     sent.add(day);
@@ -779,13 +794,75 @@ function checkGoal() {
 }
 
 function openProfile() {
-  $('profile-input').value = settings.name || '';
+  fillAbout('profile-fields');
   $('profile-avatar-big').textContent = $('profile-avatar').textContent;
   const a = getAnalytics();
   const mins = Object.values(a.days).reduce((t, d) => t + d.ms, 0) / 60000;
   const words = lang ? store.get(wordBookKey(lang.cfg.id), []).length : 0;
   $('profile-stats').outerHTML = statCells([[overallStreak(streaks, localDateKey()), 'Streak'], [Math.round(mins), 'Minutes'], [words, 'Words']]).replace('class="stat-row"', 'class="stat-row" id="profile-stats"');
   $('dlg-profile').showModal();
+}
+
+// ---------- about you (optional) and consent ----------
+// Two-letter country codes; names come from the phone in English.
+const COUNTRIES = 'IN PK BD LK NP AE SA QA KW OM BH MY SG GB US CA AU NZ IE DE FR NL SE NO CH IT ES ZA KE NG MU FJ ID TH PH JP KR CN HK MV AF IR IQ EG TR MM BT'.split(' ');
+const ABOUT = ['name', 'age', 'gender', 'country'];
+const ABOUT_OK = { age: ['u13', '13-17', '18-24', '25-34', '35-44', '45-54', '55+'], gender: ['f', 'm', 'o'], country: COUNTRIES };
+
+function fillCountries() {
+  let names;
+  try { names = new Intl.DisplayNames(['en'], { type: 'region' }); } catch { names = null; }
+  const opts = COUNTRIES.map((c) => [c, names ? names.of(c) : c])
+    .sort((x, y) => (x[0] === 'IN' ? -1 : y[0] === 'IN' ? 1 : x[1].localeCompare(y[1])));
+  const html = opts.map(([c, n]) => `<option value="${c}">${esc(n)}</option>`).join('');
+  document.querySelectorAll('select[data-about="country"]').forEach((sel) => sel.insertAdjacentHTML('beforeend', html));
+}
+
+function fillAbout(id) {
+  const box = $(id);
+  for (const k of ABOUT) box.querySelector(`[data-about="${k}"]`).value = settings[k] || '';
+}
+
+function readAbout(id) {
+  const box = $(id);
+  for (const k of ABOUT) {
+    const v = box.querySelector(`[data-about="${k}"]`).value.trim();
+    if (k === 'name') settings.name = v.slice(0, 24);
+    else if (ABOUT_OK[k].includes(v)) settings[k] = v;
+    else delete settings[k];
+  }
+}
+
+/** Only the age group, gender and country, never the name, and only with consent. */
+function aboutForResearch() {
+  const out = {};
+  for (const k of ['age', 'gender', 'country']) if (settings[k]) out[k] = settings[k];
+  return out;
+}
+
+/** First open: ask once for permission to use anonymous statistics, with optional details. */
+function askConsent() {
+  return new Promise((resolve) => {
+    const d = $('dlg-consent');
+    fillAbout('consent-fields');
+    const age = d.querySelector('[data-about="age"]');
+    const minorNote = () => { $('consent-minor').hidden = !['u13', '13-17'].includes(age.value); };
+    age.onchange = minorNote;
+    minorNote();
+    const finish = (yes) => {
+      readAbout('consent-fields');
+      settings.research = yes;
+      settings.consentAsked = localDateKey();
+      saveSettings();
+      renderChrome();
+      d.close();
+      resolve();
+    };
+    $('consent-yes').onclick = () => finish(true);
+    $('consent-no').onclick = () => finish(false);
+    d.oncancel = (e) => e.preventDefault();
+    d.showModal();
+  });
 }
 
 // ---------- first-time tour ----------
@@ -795,7 +872,7 @@ function maybeTour(tries = 0) {
   clearTimeout(tourTimer);
   if (settings.toured || tries > 60) return;
   tourTimer = setTimeout(() => {
-    if (!lang || location.hash || document.querySelector('dialog[open]')) return maybeTour(tries + 1);
+    if (!lang || location.hash || document.querySelector('dialog[open]') || $('splash')) return maybeTour(tries + 1);
     runTour();
   }, 700);
 }

@@ -15,6 +15,16 @@
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
+  <!-- Opening card: shown for about two seconds each time the app opens. -->
+  <div id="splash" role="status" aria-label="Word Games India by StatsTech, loading">
+    <div class="splash-card">
+      <img src="icons/icon.svg" alt="" width="96" height="96" class="splash-logo">
+      <h1 class="splash-name">Word Games <em>India</em></h1>
+      <p class="splash-tag">Play. Learn. Speak.</p>
+      <div class="splash-bar"><span></span></div>
+    </div>
+    <p class="splash-by">by <b>StatsTech</b></p>
+  </div>
   <!-- Icons: one small inline sprite instead of image files -->
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
     <defs>
@@ -268,6 +278,22 @@
     <div class="coach-tip" id="coach-tip"><p id="coach-text"></p><div class="coach-btns"><button class="link-btn" id="coach-skip">Skip</button><button class="primary" id="coach-next">Next</button></div></div>
   </div>
 
+  <dialog id="dlg-consent">
+    <h2>Before you start</h2>
+    <p class="consent-text">Can we use <b>anonymous</b> play statistics (minutes, levels, right answers) to make learning better? Your name never leaves your phone.</p>
+    <p class="muted small center">Tell us about you · all optional</p>
+    <div class="about-fields" id="consent-fields">
+      <label>Name<input data-about="name" maxlength="24" autocomplete="nickname" placeholder="Optional"></label>
+      <label>Age<select data-about="age"><option value="">Prefer not to say</option><option value="u13">Under 13</option><option value="13-17">13–17</option><option value="18-24">18–24</option><option value="25-34">25–34</option><option value="35-44">35–44</option><option value="45-54">45–54</option><option value="55+">55 or over</option></select></label>
+      <label>Gender<select data-about="gender"><option value="">Prefer not to say</option><option value="f">Female</option><option value="m">Male</option><option value="o">Other</option></select></label>
+      <label>Country<select data-about="country"><option value="">Prefer not to say</option></select></label>
+    </div>
+    <p class="muted small center" id="consent-minor" hidden>Under 18? Please ask a parent before tapping Allow.</p>
+    <button class="primary big" id="consent-yes">Allow &amp; continue</button>
+    <button class="link-btn" id="consent-no">Not now</button>
+    <p class="muted small center">Change any time in Settings. <a href="privacy.html">Privacy</a></p>
+  </dialog>
+
   <dialog id="dlg-lang">
     <h2>Welcome! 👋</h2>
     <p class="lang-q">I speak</p>
@@ -355,9 +381,13 @@
   <dialog id="dlg-profile">
     <button class="close" data-close aria-label="Close">✕</button>
     <div class="avatar big" id="profile-avatar-big">🙂</div>
-    <label class="name-field">Your name
-      <input id="profile-input" maxlength="24" autocomplete="nickname" placeholder="Type your name">
-    </label>
+    <div class="about-fields" id="profile-fields">
+      <label>Name<input data-about="name" maxlength="24" autocomplete="nickname" placeholder="Optional"></label>
+      <label>Age<select data-about="age"><option value="">Prefer not to say</option><option value="u13">Under 13</option><option value="13-17">13–17</option><option value="18-24">18–24</option><option value="25-34">25–34</option><option value="35-44">35–44</option><option value="45-54">45–54</option><option value="55+">55 or over</option></select></label>
+      <label>Gender<select data-about="gender"><option value="">Prefer not to say</option><option value="f">Female</option><option value="m">Male</option><option value="o">Other</option></select></label>
+      <label>Country<select data-about="country"><option value="">Prefer not to say</option></select></label>
+    </div>
+    <p class="muted small center">Optional. Age, gender and country are only shared, without your name, if “Help research” is on.</p>
     <div class="stat-row" id="profile-stats"></div>
     <button class="primary big" id="profile-save">Save</button>
   </dialog>

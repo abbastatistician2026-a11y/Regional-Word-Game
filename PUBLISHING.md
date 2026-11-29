@@ -92,7 +92,8 @@ Everything to paste is in `play-store/listing.md`; images are in `play-store/ima
 | Personal info → Name, Email address | Yes, only if the player signs in | No | Account management | Yes |
 | Personal info → User IDs | Yes, only if signed in | No | Account management, app functionality | Yes |
 | App activity → Other actions (game progress, levels, streaks, learning statistics, Word Book) | Yes, only if signed in | No | App functionality | Yes |
-| App activity → App interactions (anonymous daily totals: minutes, levels, answers) | Yes, only if "Help research" is on | No | Analytics | Yes |
+| App activity → App interactions (anonymous daily totals: minutes, levels, answers) | Yes, only if the player taps "Allow" on the first screen or turns on "Help research" | No | Analytics | Yes |
+| Personal info → Other info (age group, gender, country; never the name) | Yes, only if the player fills them in **and** allows research sharing | No | Analytics | Yes |
 | App info and performance | No | – | – | – |
 | Device or other IDs → push token | Yes, only if reminders are on | No | App functionality (reminders) | Yes |
 | Messages / other user content → feedback comments | Yes, only if sent | No | Analytics (improving the app) | Yes |
