@@ -61,22 +61,32 @@ Buy **one** domain, `statstech.in`. **Subdomains cost nothing extra.** You creat
 
 Do the steps in order; each one needs the one before it.
 
-### Step 1: Secure your accounts (15 minutes, free)
+### Step 1: Two email accounts, secured (20 minutes, free)
 
-1. Turn on **2-step verification** for statstech2023@gmail.com and for GitHub.
-2. Use this Gmail for every account below, so everything stays under StatsTech.
+Use two separate email accounts:
+
+| Account | Used for | Shown to the public? |
+|---|---|---|
+| **Private admin email** (your other account) | **Owning and logging in to** the domain registrar, Netlify, Firebase / Google Cloud, Google Play Console and GitHub | No |
+| **statstech2023@gmail.com** | Feedback, the contact email on the Play Store listing, and the privacy and contact pages | Yes |
+
+1. Turn on **2-step verification** on both accounts and on GitHub. The admin account is now the key to everything, so this matters most there.
+2. Add a **recovery phone number and recovery email** to the admin account. Don't use statstech2023 as its recovery email: if the public account were ever taken over, the admin account could be too.
+3. Keep the admin email out of the app, the website and the store listing.
+4. **Optional:** in Firebase and Play Console, add statstech2023 as a second user with limited rights, for example to read feedback or reply to reviews. That way you don't need to share the admin login.
 
 ### Step 2: Buy statstech.in (30 minutes, ~₹500–900 first year)
 
-1. At a registrar (GoDaddy, Hostinger, BigRock or Namecheap), search **statstech.in** and buy it for 1 year (2–3 years is often cheaper per year).
-2. At checkout, **untick** extra email, hosting, SSL and "privacy protection" offers unless you want them. For .in domains, personal details are usually hidden anyway.
-3. Turn on **auto-renew**. A lapsed domain breaks the app's link to Play.
+1. Create the registrar account with your **private admin email**. The **registrant** (owner) must be your own name or StatsTech's, because whoever is named owns the domain.
+2. At a registrar (GoDaddy, Hostinger, BigRock or Namecheap), buy **statstech.in** (₹588 including GST is a good price). Check the **renewal** price too.
+3. At checkout, **untick** extra email, hosting, SSL and "privacy protection" offers. For .in domains, personal details are usually hidden anyway.
+4. Turn on **auto-renew**. A lapsed domain breaks the app's link to Play.
 
 ### Step 3: Put the app online with Netlify (1 hour, free)
 
 Why Netlify? The GitHub repository is private. GitHub Pages only serves private repositories on a paid plan (about US$4 a month), but Netlify's free plan does. `netlify.toml` in the repository already tells Netlify what to publish. Only the app files go online; docs, tools and tests stay private.
 
-1. Go to **netlify.com** and sign up with GitHub.
+1. Go to **netlify.com** and sign up with GitHub. Use a GitHub login on the admin email, or sign up to Netlify with the admin email and then connect GitHub.
 2. **Add new site → Import an existing project → GitHub.** Allow access to the repository and choose `Regional-Word-Game`.
 3. **Branch to deploy:** `main`. First merge the work branch into `main` on GitHub (a pull request); ask me and I'll prepare it.
 4. Leave the build settings as they are (they come from `netlify.toml`) and click **Deploy**. In a minute you get a test address like `something.netlify.app`. Open it on your phone to check.
@@ -92,7 +102,7 @@ From now on, every push to `main` updates the website, and the Play app, automat
 
 ### Step 4: Turn on the cloud features (1–2 hours, free)
 
-1. In the **Firebase** console, create a project, then turn on:
+1. Signed in with the **admin email**, create a project in the **Firebase** console, then turn on:
    - **Authentication → Google** sign-in;
    - **Firestore Database** (region: `asia-south1`, Mumbai).
 2. Firestore → **Rules** → paste the whole `firestore.rules` file → **Publish**. It now also accepts the optional age group, gender and country in research rows.
@@ -133,7 +143,10 @@ About 2,100 clips, 12–18 MB. At the time of writing this fits inside Google's 
 1. Decide: **organisation** or **personal**.
    - **Organisation (StatsTech):** needs a free **D-U-N-S number** from dnb.com (1–4 weeks). The developer name shows as StatsTech, and there's **no 12-tester rule**. Recommended if StatsTech is registered.
    - **Personal:** faster to open, but you must run a **closed test with 12+ testers for 14 days** before going public.
-2. Go to **play.google.com/console**, sign up, pay US$25 and complete identity verification.
+2. Go to **play.google.com/console**, sign up with the **admin email**, pay US$25 and complete identity verification.
+3. In the account details, set the **public developer email** to **statstech2023@gmail.com**. Play shows this on your store page. Your login email stays private.
+   - **Personal accounts:** Google may also show your name and country publicly on the store page.
+   - **Organisation accounts:** the store page shows StatsTech.
 
 ### Step 8: Build the Android app (2–3 hours, free)
 
@@ -169,7 +182,7 @@ bubblewrap build
 
 ### Step 10: Store listing and policy forms (2–3 hours, free)
 
-1. **Store listing:** texts from `play-store/listing.md`, images from `play-store/images/`.
+1. **Store listing:** texts from `play-store/listing.md`, images from `play-store/images/`. **Contact email:** statstech2023@gmail.com.
 2. **Privacy policy URL:** `https://wordgames.statstech.in/privacy.html`.
 3. **Account deletion URL:** `https://wordgames.statstech.in/delete-account.html`.
 4. **App content:** content rating, target audience **13+**, ads "No" (for now), government / financial / health "No".
