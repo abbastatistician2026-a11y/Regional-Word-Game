@@ -1,6 +1,5 @@
 // Google sign-in and cloud save: the buttons in Settings, the home screen prompt,
 // and the "which progress to keep?" question. Off unless js/firebase-config.js is filled in.
-import config from './firebase-config.js';
 import { createSync } from './sync.js';
 import { $, toast, onStoreChange } from './ui.js';
 
@@ -38,6 +37,14 @@ export async function initCloud({ onRemoteChange }) {
   // Automated tests can supply a fake cloud, but only on a local test server.
   const isLocal = ['localhost', '127.0.0.1'].includes(location.hostname);
   const testAdapter = isLocal ? window.__rwgCloudAdapter : null;
+  // Loaded on its own, so a typing mistake in the config only turns cloud save off;
+  // the game itself always opens.
+  let config = null;
+  try {
+    config = (await import('./firebase-config.js')).default;
+  } catch (e) {
+    console.error('Cloud save is off: js/firebase-config.js has a mistake (often a missing comma).', e);
+  }
   if (!config && !testAdapter) {
     // Cloud save is not set up yet (no Firebase project): show the account area as a guest.
     $('btn-google').addEventListener('click', () => toast('Google sign-in turns on when the app is published. Your progress is safe on this phone.', 3500));

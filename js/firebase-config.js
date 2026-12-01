@@ -13,7 +13,7 @@ export default {
   storageBucket: "wordgamesindia.firebasestorage.app",
   messagingSenderId: "827716365623",
   appId: "1:827716365623:web:36cc8057f109c1a420beb2",
-  measurementId: "G-03D6424KWT"
+  measurementId: "G-03D6424KWT",
 
   // App Check: the reCAPTCHA Enterprise SITE key (starts with "6L"), from
   // Google Cloud → Security → reCAPTCHA. Leave '' until you have it; App Check is then off.
