@@ -7,12 +7,13 @@
 export default {
   // From Firebase → Project settings → General → Your apps → Web app → "SDK setup and configuration" → Config.
   // Replace all six values with the ones from your NEW project.
-  apiKey: "AIzaSyBY9i9OJ_fpC14XA7o6xWtMDWkklBdalCk",
-  authDomain: "wordgameindia.firebaseapp.com",
-  projectId: "wordgameindia",
-  storageBucket: "wordgameindia.firebasestorage.app",
-  messagingSenderId: "688739027457",
-  appId: "1:688739027457:web:9e7d7d839c02f0643d8e00",
+  apiKey: "AIzaSyCEO4GlmEayLY5UqGPF5PCDkTjvStuNFPw",
+  authDomain: "wordgamesindia.firebaseapp.com",
+  projectId: "wordgamesindia",
+  storageBucket: "wordgamesindia.firebasestorage.app",
+  messagingSenderId: "827716365623",
+  appId: "1:827716365623:web:36cc8057f109c1a420beb2",
+  measurementId: "G-03D6424KWT"
 
   // App Check: the reCAPTCHA Enterprise SITE key (starts with "6L"), from
   // Google Cloud → Security → reCAPTCHA. Leave '' until you have it; App Check is then off.
