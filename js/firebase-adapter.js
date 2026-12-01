@@ -17,7 +17,19 @@ export async function createFirebaseAdapter(config) {
   } = authMod;
   const { getFirestore, doc, getDoc, setDoc, deleteDoc, onSnapshot, collection, addDoc, serverTimestamp } = fsMod;
 
-  const app = initializeApp(config);
+  // Settings that are ours, not Firebase's, are taken out before Firebase sees the config.
+  const { appCheckSiteKey, appCheckProvider, ...firebaseConfig } = config;
+  const app = initializeApp(firebaseConfig);
+  // App Check proves each request comes from this app, so Firestore can be set to "Enforce".
+  // It must start before Firestore is used. Without a site key it stays off.
+  if (appCheckSiteKey) {
+    const ac = await import(`${CDN}/firebase-app-check.js`);
+    // On a computer running the app locally, Firebase prints a debug token in the console;
+    // add it in Firebase → App Check → Apps → ⋮ → Manage debug tokens to test with enforcement on.
+    if (['localhost', '127.0.0.1'].includes(location.hostname)) self.FIREBASE_APPCHECK_DEBUG_TOKEN = true;
+    const Provider = appCheckProvider === 'v3' ? ac.ReCaptchaV3Provider : ac.ReCaptchaEnterpriseProvider;
+    ac.initializeAppCheck(app, { provider: new Provider(appCheckSiteKey), isTokenAutoRefreshEnabled: true });
+  }
   const auth = getAuth(app);
   const db = getFirestore(app);
   getRedirectResult(auth).catch(() => {});

@@ -102,15 +102,9 @@ From now on, every push to `main` updates the website, and the Play app, automat
 
 ### Step 4: Turn on the cloud features (1–2 hours, free)
 
-1. Signed in with the **admin email**, create a project in the **Firebase** console, then turn on:
-   - **Authentication → Google** sign-in;
-   - **Firestore Database** (region: `asia-south1`, Mumbai).
-2. Firestore → **Rules** → paste the whole `firestore.rules` file → **Publish**. It now also accepts the optional age group, gender and country in research rows.
-3. Authentication → Settings → **Authorized domains** → add `wordgames.statstech.in`.
-4. Project settings → **Your apps → Web** → copy the config into `js/firebase-config.js`.
-5. **App Check:** register the web app with reCAPTCHA Enterprise, then turn on enforcement for Firestore.
-6. **Reminders (optional):** follow PUBLISHING.md §2.4 (VAPID keys and three GitHub secrets).
-7. Push to `main`. Netlify updates the site.
+Follow **`docs/CLOUD-SETUP.md`** step by step. It covers creating the Firebase project, Google sign-in, the database and its rules, App Check (in the right order: tested first, enforced last), and showing statstech2023@gmail.com as the support email.
+
+**Reminders (optional, later):** follow PUBLISHING.md §2.4 (VAPID keys and three GitHub secrets).
 
 ### Step 5: Child-like voice clips (optional, 1 hour, about free)
 

@@ -16,9 +16,9 @@ Alternative: GitHub Pages, which needs a public repository or a paid GitHub plan
 
 ## 2. Turn on the online services ☐
 
-1. **Firebase** (Google sign-in, cloud save, feedback and reminders): follow "Google sign-in and cloud save" in README.md. Add your new domain to Authentication → Settings → **Authorized domains**.
-2. Publish the latest **`firestore.rules`** (it now also covers feedback and reminders).
-3. **Firebase App Check (strongly recommended):** Firebase console → App Check → register the web app with **reCAPTCHA Enterprise** and turn on enforcement for Firestore. This blocks scripts that are not your real app from writing to your database (spam feedback, fake reminder entries).
+1. **Firebase** (Google sign-in, cloud save, feedback): follow **`docs/CLOUD-SETUP.md`**. It includes the domains, the rules and App Check.
+2. Publish the latest **`firestore.rules`** whenever it changes.
+3. **App Check:** put the reCAPTCHA Enterprise site key in `js/firebase-config.js` → `appCheckSiteKey`, check that requests show as verified, and **only then** enforce for Firestore (CLOUD-SETUP.md Steps 6–7).
 4. **Reminders (optional):**
    - Run `npx web-push generate-vapid-keys`.
    - Put the **public** key in `js/app-config.js` → `pushPublicKey`.

@@ -7,7 +7,7 @@ No app is unbreakable, and anyone who promises that is overselling. Word Games I
 | Risk | Protection |
 |---|---|
 | Someone reads or changes another player's progress | Firestore rules (`firestore.rules`): a player can only read and write their own document, and only when signed in as that player. Everything else is closed by default. |
-| Spam or junk written to the database | Rules accept feedback and reminder entries only in an exact shape and size, and allow nobody to read them back. **Turn on Firebase App Check** (PUBLISHING.md step 2.3) so only your real app can write. |
+| Spam or junk written to the database | Rules accept feedback and reminder entries only in an exact shape and size, and allow nobody to read them back. **Turn on Firebase App Check** (docs/CLOUD-SETUP.md Steps 6–7) so only your real app can write. |
 | Malicious code injected into the page (XSS) | A strict **Content Security Policy** on every page: scripts may only come from this site and Google's sign-in service, with no inline scripts, plugins or foreign frames. All text shown from data is escaped before display. |
 | Tampered or stolen libraries (supply chain) | The app uses **no third-party libraries at all**. Firebase loads from Google's own servers only when cloud save is on. The reminder sender's two libraries are pinned to major versions and run only in GitHub Actions. |
 | Leaked secret keys | No secrets in the code. The Firebase web config is public by design (security comes from the rules). The push private key and service-account key live only in **GitHub encrypted secrets**. |

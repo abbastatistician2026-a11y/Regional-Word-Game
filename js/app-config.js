@@ -15,7 +15,8 @@ export default {
   // Web Push public key (VAPID) for reminder notifications. Create a key pair with
   // "npx web-push generate-vapid-keys" and paste the PUBLIC key here; the PRIVATE key goes
   // only into the GitHub secret VAPID_PRIVATE_KEY (see PUBLISHING.md). Empty = push off.
-  pushPublicKey: '6LdDqjouAAAAACZEU42KpU0seILDiMvHeGqZHT8Y',
+  // Note: this is NOT the reCAPTCHA key. That goes in js/firebase-config.js → appCheckSiteKey.
+  pushPublicKey: '',
   // Ask about reminders after this many finished puzzles.
   remindersAfter: 2,
   feedbackRemindAfter: 20,
