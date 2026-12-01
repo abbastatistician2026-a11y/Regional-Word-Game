@@ -17,7 +17,7 @@ export default {
 
   // App Check: the reCAPTCHA Enterprise SITE key (starts with "6L"), from
   // Google Cloud → Security → reCAPTCHA. Leave '' until you have it; App Check is then off.
-  appCheckSiteKey: '',
+  appCheckSiteKey: '6Lej1TsuAAAAAAUd1c0MEsvdHdQZlxOfextkQbZE',
   // 'enterprise' (recommended by Firebase) or 'v3' (a classic reCAPTCHA v3 key).
   appCheckProvider: 'enterprise',
 };
