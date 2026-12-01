@@ -166,6 +166,7 @@ Players see the group address, and messages to it arrive in statstech2023's inbo
 | Content Security Policy notice about an inline script, during sign-in | Google's sign-in window runs its own small scripts, which the app's security rules don't need to allow. | None. It doesn't affect sign-in or saving. |
 | `Cross-Origin-Opener-Policy policy would block the window.closed call` | A known, harmless warning from Firebase's sign-in popup. | None |
 | `App Check debug token: …` | Only on localhost (see Step 7). | Optional: add it as a debug token |
+| `exchangeRecaptchaEnterpriseToken … 400`. To see why: F12 → **Network** → click that request → **Response**. If it says `"App not registered: 1:…:web:…"` | App Check has no **reCAPTCHA Enterprise** registration for the web app whose App ID is in `firebase-config.js`: the dialog wasn't saved, the key is under the plain "reCAPTCHA" option, or it's registered on another web app. | App Check → Apps → the app with that App ID → **reCAPTCHA Enterprise** → paste the key → **Save** |
 | `AppCheck: … 403` or `Requests from referer … are blocked` | The reCAPTCHA key is from another project, or your domain isn't on the key. | Redo Step 6a |
 
 ---
