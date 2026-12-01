@@ -28,7 +28,12 @@ export async function createFirebaseAdapter(config) {
     // add it in Firebase → App Check → Apps → ⋮ → Manage debug tokens to test with enforcement on.
     if (['localhost', '127.0.0.1'].includes(location.hostname)) self.FIREBASE_APPCHECK_DEBUG_TOKEN = true;
     const Provider = appCheckProvider === 'v3' ? ac.ReCaptchaV3Provider : ac.ReCaptchaEnterpriseProvider;
-    ac.initializeAppCheck(app, { provider: new Provider(appCheckSiteKey), isTokenAutoRefreshEnabled: true });
+    const appCheck = ac.initializeAppCheck(app, { provider: new Provider(appCheckSiteKey), isTokenAutoRefreshEnabled: true });
+    // Say plainly in the console whether App Check works, and why not (see docs/CLOUD-SETUP.md, Step 7).
+    ac.getToken(appCheck).then((r) => {
+      if (r && r.error) console.warn('App Check is NOT working:', r.error.message || r.error);
+      else console.info('App Check: token OK');
+    }).catch((e) => console.warn('App Check is NOT working:', e && e.message ? e.message : e));
   }
   const auth = getAuth(app);
   const db = getFirestore(app);

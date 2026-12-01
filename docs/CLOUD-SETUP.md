@@ -102,6 +102,14 @@ App Check proves to Firestore that a request really comes from your app, not fro
 3. Test again on your phone: sign in, play, and check Settings shows **"All progress saved"**.
 4. Leave **Authentication** unenforced. Only Firestore holds the data that needs protecting.
 
+**If the chart shows "Unverified: invalid requests":** the app sends a token, but the reCAPTCHA check behind it fails. Open the site on a computer, press F12 → **Console**, reload, and read the line that starts with **"App Check"**. Then check, in this order:
+
+1. **Same project:** at the top of the reCAPTCHA page in Google Cloud, the project ID must match `projectId` in `js/firebase-config.js`.
+2. **Key type:** the key's details must show a **score-based** website key, with **no checkbox challenge**, **not** a "WAF" or "Express" key. If it's wrong, create a new score-based key.
+3. **Domains on the key:** the exact address you open (for example `wordgames.statstech.in`, or `word-games-india.netlify.app`) must be in the key's domain list, without `https://` or a trailing `/`. Allow up to 30 minutes after editing domains.
+4. **Same key in both places:** Firebase → App Check → Apps → your web app → **reCAPTCHA Enterprise** shows exactly the same key as `appCheckSiteKey`. It must be registered on the **reCAPTCHA Enterprise** tab, not the "reCAPTCHA" (v3) tab.
+5. **Classic v3 key:** if the key was made at google.com/recaptcha/admin (a "reCAPTCHA v3" key, which comes with a secret key), either make an Enterprise key as in Step 6a, or set `appCheckProvider: 'v3'` and register it under the **reCAPTCHA** tab with its secret key.
+
 **If it shows "Could not reach the cloud" after enforcing:** click **Unenforce** (the game keeps working on the phone meanwhile), then check the App Check metrics as in point 1.
 
 ### Testing on a computer (optional)
