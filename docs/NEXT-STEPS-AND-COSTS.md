@@ -104,6 +104,8 @@ From now on, every push to `main` updates the website, and the Play app, automat
 
 Follow **`docs/CLOUD-SETUP.md`** step by step. It covers creating the Firebase project, Google sign-in, the database and its rules, App Check (in the right order: tested first, enforced last), and showing statstech2023@gmail.com as the support email.
 
+**Already done?** Turn on the new **email sign-in**: Firebase → Authentication → Sign-in method → Add new provider → **Email/Password** → Enable → Save. Nothing else changes.
+
 **Reminders (optional, later):** follow PUBLISHING.md §2.4 (VAPID keys and three GitHub secrets).
 
 ### Step 5: Child-like voice clips (optional, 1 hour, about free)

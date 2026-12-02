@@ -43,7 +43,7 @@ Regional-Word-Game/
 ├── js/
 │   ├── app.js            ← the "manager": home screen, settings, switching screens
 │   ├── engine.js         ← core word logic (splitting words into letters, scoring)
-│   ├── games/            ← one file per game: guess, search, connect, riddle, memory, course, insights
+│   ├── games/            ← one file per game: guess, search, connect, lantern, riddle, memory, course, insights
 │   ├── meaning.js        ← shows meanings in the player's own language
 │   ├── emoji.js          ← pictures for Memory Match
 │   ├── lang/             ← one file per language: words, keyboard, sounds
@@ -118,7 +118,7 @@ Details are in `SECURITY.md`.
 
 | Kind of test | What it does | How many |
 |---|---|---|
-| **Unit tests** (`npm test`) | Automatically check small pieces: scoring, word splitting, a year of riddles, course lessons, statistics, syncing, Memory Match, difficulty, meanings, voice choice | 54 |
+| **Unit tests** (`npm test`) | Automatically check small pieces: scoring, word splitting, a year of riddles, course lessons, statistics, syncing, Memory Match, Lantern Words, crosswords, difficulty, meanings, voice choice, achievements, CSS animations | 63 |
 | **Word checker** | Checks every word only uses letters from that language's keyboard | ~2,000 words |
 | **Browser tests** | A robot plays every game in every language on a simulated phone | 15 combinations plus course, insights, sync and offline |
 | **Lighthouse** | Google's own audit for accessibility, best practice and SEO | 100 / 100 / 100 |

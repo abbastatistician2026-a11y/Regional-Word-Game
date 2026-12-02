@@ -2,14 +2,17 @@
 
 *A product of **StatsTech**.*
 
-Three free word games with unlimited levels: **Guess the Word**, **Word Search** and **Word Connect**. The menus are in English; only the puzzle words are in the chosen language: **Hindi, Kannada, Tamil, Urdu or English**.
+Free word games with unlimited levels: **Daily Riddle**, **Memory Match**, **Guess the Word**, **Word Search**, **Word Connect** and **Lantern Words**, plus a **Script Course**. The menus are in English; only the puzzle words are in the chosen language: **Hindi, Kannada, Tamil, Urdu or English**.
 It is one static page (HTML, CSS, JavaScript) with no server, no database and no login, so it runs on GitHub Pages for free and works offline.
 
 ## What's in the app (current version)
 
-- **Main screen:** games only, as two-column tiles: Script Course (while learning), Daily Riddle, Memory Match, Guess the Word, Word Search and Word Connect. The ☰ menu holds the profile, daily goal, streak, My Progress, My Word Book, languages, settings, the tour, help and legal pages.
+- **Main screen:** games only, as two-column tiles: Script Course (while learning), Daily Riddle, Memory Match, Guess the Word, Word Search, Word Connect and Lantern Words. Tapping a game opens its **level window**: difficulty tabs, Continue, finished levels to replay, and the next levels with their names. The ☰ menu holds the profile, daily goal, streak, My Progress, My Word Book, languages, settings, the tour, help and legal pages.
 - **Two languages per player:** "I speak" (first language) and "I want to learn". Meanings appear in the player's own language, linked through the shared English meanings (`js/meaning.js`), with English as the fallback.
 - **Difficulty:** Easy, Medium and Hard are separate tracks of levels, each with its own level number, progress and hints. Switch with the chip in every level-based game. Puzzle sizes never overlap between tracks (`TRACK` and `effectiveLevel` in `js/puzzles.js`).
+- **Lantern Words** (`js/games/lantern.js`, `makeLanterns` in `js/puzzles.js`): a calm spelling game. The word's letters float as lanterns among decoys; light them in order from the picture and meaning. No timer. Hard uses look-alike decoys and shows the meaning only.
+- **Terms acceptance:** new players tick "I agree" on the first screen; when `TERMS_VERSION` in `js/app.js` goes up, everyone accepts the new terms once.
+- **Sign-in:** Google or email and password (Settings → Account). Deleting the account and cloud data is under Manage account, behind typing DELETE.
 - **Word Connect is a real crossword:** words cross across and down, and every run of letters in the grid is one of the puzzle's words. No grid is wider or taller than 8.
 - **Opening card and consent:** a 2-second splash (logo, name, "by StatsTech"). On first open, the player is asked to allow anonymous statistics, with optional name, age group, gender and country.
 - **Voice:** a male voice is preferred, at natural pitch (Natural or Slow & clear), with optional recorded male clips (see `docs/VOICE-AND-AUDIO.md`).
@@ -25,7 +28,7 @@ It is one static page (HTML, CSS, JavaScript) with no server, no database and no
 
 Word Games India is built for people who want to **learn or improve** Tamil, Hindi, Kannada, Urdu or English through play:
 
-- **Script Course** (`js/course-data.js`, `js/course-engine.js`, `js/games/course.js`): learn a script from zero in short daily lessons (Hindi 10, Kannada 10, Tamil 9, Urdu 7). Activities are Meet, Pop the sound, Match pairs, Build syllables and Read real words. Weak letters come back for review. You need 70% to unlock the next lesson. New players are asked "Can you read this script?" when they choose a language.
+- **Script Course** (`js/course-data.js`, `js/course-engine.js`, `js/games/course.js`): learn a script from zero in bite-sized lessons of 2–3 letters (Hindi 23, Kannada 25, Tamil 18, Urdu 17). Each new letter is hooked to an everyday English word written in the script (`js/anchor-words.js`), so learners read real words from lesson 1. Activities are Meet, Spot it, Pop the sound, Match pairs, Build syllables, A word you already know and Read real words. Older saves are converted to the new lesson numbers. Weak letters come back for review. You need 70% to unlock the next lesson. New players are asked "Can you read this script?" when they choose a language.
 - **My Progress** (`js/games/insights.js`, `js/stats-model.js`, `js/charts.js`):
   - active play time (counted only while playing), speed per level, sessions, and accuracy;
   - a per-word memory model (forgetting curve with a spaced-practice boost);
@@ -79,14 +82,14 @@ npm test
 node tools/check-words.mjs
 ```
 
-- **Unit tests:** 49 tests covering scripts, scoring, puzzle generators, a year of riddles in every language, every Script Course lesson, the statistics models and their wording, streaks, cloud sync and pronunciation.
+- **Unit tests:** 63 tests covering scripts, scoring, puzzle generators, a year of riddles in every language, every Script Course lesson, the statistics models and their wording, streaks, cloud sync and pronunciation.
 - **Level variety:** a test confirms 500 different Word Search levels in every language, at least 300 different Word Connect puzzles in levels 1–500, and no repeated words.
 - **Browser tests** (Playwright, run during development): every game in every language played to the end; themes; reminders; offline start; cloud sync across three phones.
 - **Lighthouse** (Google's audit) on the last check: Accessibility 100, Best Practices 100, SEO 100 on every page, and Performance 90+ (GitHub Pages compression and caching improve it further).
 
 ## Size
 
-The whole app (all five languages and four games) is about **165 KB** compressed, with no images except three small app icons. Fonts come from the phone, icons are inline SVG, and audio uses the phone's voice. After the first visit it works offline.
+The whole app (all five languages and every game) is about **165 KB** compressed, with no images except three small app icons. Fonts come from the phone, icons are inline SVG, and audio uses the phone's voice. After the first visit it works offline.
 
 ## Games
 
@@ -153,7 +156,7 @@ The free Spark plan allows 50,000 reads and 20,000 writes a day. Each player usu
 
 To add a language, add a file in `js/lang/` (alphabet, keyboard, difficulty tiers and words) and register it in `js/app.js`. The games need no changes.
 
-In Word Connect, English, Tamil and Urdu usually get real crosswords. Kannada aksharas rarely repeat between words, so most Kannada levels show the words as separate rows instead.
+Word Connect always builds a real crossword in every language: each level starts from a different word and adds words that cross it, from the same theme when possible.
 
 ## ⚠️ Before launch: review the word lists
 

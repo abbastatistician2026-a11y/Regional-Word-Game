@@ -11,10 +11,10 @@ Learn to read Tamil, Hindi, Kannada & Urdu with calm, fun word games.
 Word Games India turns language learning into calm, satisfying play: தமிழ், हिन्दी, ಕನ್ನಡ, اردو and English. Never read the script before? Start with the Script Course. Already can? Jump into the games. Menus are in simple English, and every word teaches you something.
 
 📖 SCRIPT COURSE FOR COMPLETE BEGINNERS
-Learn to read a new script in about 7–10 short daily lessons. Meet each letter with its sound and a real word, pop floating letter bubbles, match pairs, build syllables, and read your first real words. Letters you find hard come back for review.
+Learn to read a new script in bite-sized lessons of just 2–3 letters. Each new letter is hooked to a word you already know, such as bus, car or park written in the new script, so you read real words from the very first lesson. Spot the letter, pop floating bubbles, match pairs and build syllables. Letters you find hard come back for review.
 
 📈 MY PROGRESS: YOUR LEARNING, IN SIMPLE CHARTS
-See your real playing time, your speed, and about how many words you likely remember (always shown with a likely range). Try the “what if” planner: if you play 15 minutes a day for 30 days, where might you be? Built by StatsTech, a data-to-insights company. Estimates only, never promises.
+See your playing time, how fast you finish levels, and about how many words you remember, in simple bars and plain words. Try the planner: if you play 15 minutes a day for 30 days, where might you be? Built by StatsTech, a data-to-insights company. Good guesses from your own play, never promises.
 
 🧩 DAILY RIDDLE
 A new riddle every day. Find the meaning, spot the odd one out or fill in the missing part. One try, so think carefully!
@@ -26,7 +26,13 @@ Guess the hidden word with colour clues. Built for Indian scripts: each box hold
 Drag across the grid to find themed words: animals, food, festivals, family and more.
 
 ⭕ WORD CONNECT
-Slide across the letter wheel to fill a crossword. Find bonus words to earn hints.
+Slide across the letter wheel to fill a real crossword, where every word across and down has a meaning. Find bonus words to earn hints.
+
+🏮 LANTERN WORDS (NEW)
+A calm spelling game in a night sky. The word's letters float as glowing lanterns among a few look-alikes: light them in order from the picture and meaning. No timer, nothing to lose.
+
+🎚️ EASY, MEDIUM AND HARD
+Every game has three separate level tracks. Pick any finished level to play again from the level list.
 
 📚 LEARN WHILE YOU PLAY
 • English meaning for every word
