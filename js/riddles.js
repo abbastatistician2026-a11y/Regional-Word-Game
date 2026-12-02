@@ -103,7 +103,9 @@ function clueRiddle({ entries, english, rand, pick }) {
   const ok = (e) => e.word !== target.word && enOf(e, english) !== meaning && clueOf(e, english) !== clue;
   const seen = new Set([meaning]);
   const uniq = (list) => list.filter((e) => ok(e) && !seen.has(enOf(e, english)) && seen.add(enOf(e, english)));
-  const same = uniq(shuffle(entries.filter((e) => e.cat === target.cat), rand)).slice(0, 2);
+  // All wrong answers from the same group when possible (animal with animals…), so the clue
+  // has to be worked out instead of spotting the odd one out.
+  const same = uniq(shuffle(entries.filter((e) => e.cat === target.cat), rand)).slice(0, 3);
   const other = uniq(shuffle(entries.filter((e) => e.cat !== target.cat && e.units.length >= 2), rand)).slice(0, 3 - same.length);
   const wrong = [...same, ...other];
   if (wrong.length < 3) return null;
