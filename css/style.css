@@ -1091,3 +1091,15 @@ dialog[open] { animation: calmIn .28s var(--ease); }
 .terms-check a { color: var(--link); }
 #dlg-consent .primary.big:disabled, #dlg-terms .primary.big:disabled { opacity: .45; }
 #dlg-terms .primary.big { width: 100%; }
+
+/* My Progress: plain bars with numbers */
+.sbars { display: grid; gap: 12px; margin: 8px 0 6px; }
+.sbar { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; align-items: center; }
+.sbar-label { font-size: .9rem; color: var(--fg); }
+.sbar-val { font-size: 1rem; text-align: right; white-space: nowrap; }
+.sbar-val small { font-weight: 400; color: var(--muted); font-size: .75rem; }
+.sbar-track { grid-column: 1 / -1; height: 12px; border-radius: 8px; background: var(--bg-2); overflow: hidden; }
+.sbar-fill { display: block; height: 100%; border-radius: 8px; background: #9fb3cc; }
+.sbar.good .sbar-fill { background: linear-gradient(90deg, #8fb2dd, #3d73bf); }
+.sbar.mid .sbar-fill { background: #b9c8db; }
+.sbar.low .sbar-fill { background: #d9c7a3; }
