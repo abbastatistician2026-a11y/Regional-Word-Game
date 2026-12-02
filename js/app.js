@@ -23,6 +23,7 @@ import search from './games/search.js';
 import connect from './games/connect.js';
 import riddle from './games/riddle.js';
 import memory from './games/memory.js';
+import lantern from './games/lantern.js';
 import { emojiFor } from './emoji.js';
 import { withNativeMeanings } from './meaning.js';
 import course from './games/course.js';
@@ -35,7 +36,7 @@ import { setSounds } from './sfx.js';
 import { submitResearchToCloud } from './cloud-ui.js';
 
 const LANGS = { ta, en, hi, kn, ur }; // Tamil first
-const GAMES = { riddle, memory, guess, search, connect };
+const GAMES = { riddle, memory, guess, search, connect, lantern };
 // Screens that are opened like games but are not level-based games.
 const VIEWS = { ...GAMES, course, insights };
 
@@ -670,7 +671,7 @@ function cardData() {
     freezes: streaks.freezes,
     games: Object.values(GAMES).map((g) => ({
       name: g.name,
-      short: { riddle: 'Riddle', memory: 'Memory', guess: 'Guess', search: 'Search', connect: 'Connect' }[g.id],
+      short: { riddle: 'Riddle', memory: 'Memory', guess: 'Guess', search: 'Search', connect: 'Connect', lantern: 'Lantern' }[g.id],
       streak: gameStreak(streaks, g.id, today),
       sub: g.cardLabel ? 'Daily' : `Level ${lang ? g.levelOf(lang.cfg.id) : 1}`,
     })),
@@ -935,7 +936,7 @@ function playerStats() {
     if (wb >= 10) langs++;
     riddles += store.get(`rwg:${id}:riddle:progress`, {}).correct || 0;
     lessons += store.get(`rwg:${id}:course`, {}).lesson || 0;
-    for (const g of ['guess', 'search', 'connect', 'memory']) hard += Math.max(0, (store.get(`rwg:${id}:${g}:hard:progress`, {}).level || 1) - 1);
+    for (const g of ['guess', 'search', 'connect', 'memory', 'lantern']) hard += Math.max(0, (store.get(`rwg:${id}:${g}:hard:progress`, {}).level || 1) - 1);
   }
   return { levels, streak: streaks.overall.best || 0, words, langs, riddles, lessons, hard, goals: settings.goalDays || 0 };
 }

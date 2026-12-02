@@ -100,6 +100,11 @@
           <span class="card-name">Word Connect</span>
           <span class="card-level" id="card-level-connect"></span>
         </button>
+        <button class="card gtile" data-game="lantern">
+          <svg class="card-art" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="28" fill="#1f3a63"/><circle cx="16" cy="18" r="1.4" fill="#cfe0f7"/><circle cx="48" cy="14" r="1.2" fill="#cfe0f7"/><circle cx="52" cy="30" r="1" fill="#cfe0f7"/><path d="M32 12v5" stroke="#b9c4d2" stroke-width="2"/><rect x="22" y="17" width="20" height="5" rx="2" fill="#9fb3cc"/><path d="M24 22h16c3 6 3 14 0 20H24c-3-6-3-14 0-20z" fill="#f2c46d"/><path d="M28 22c-1.5 6-1.5 14 0 20M36 22c1.5 6 1.5 14 0 20" stroke="#d9a441" stroke-width="1.5" fill="none"/><rect x="22" y="42" width="20" height="5" rx="2" fill="#9fb3cc"/></svg>
+          <span class="card-name">Lantern Words</span>
+          <span class="card-level" id="card-level-lantern"></span>
+        </button>
       </div>
     </section>
 
@@ -226,6 +231,20 @@
     </section>
 
     <!-- Word Connect -->
+    <section id="view-lantern" class="view game" hidden>
+      <div class="infobar">
+        <span class="level" id="l-level">Level 1</span>
+        <button class="diff-chip" id="l-diff"></button>
+        <span class="category" id="l-count"></span>
+      </div>
+      <div class="l-wrap">
+        <div class="l-clue" id="l-clue"><span class="l-pic" id="l-pic"></span><span class="l-gloss" id="l-gloss"></span></div>
+        <div class="l-slots" id="l-slots"></div>
+        <button class="say-btn" id="l-say" hidden aria-label="Hear it"><svg><use href="#i-speaker"/></svg></button>
+        <div class="l-sky" id="l-sky"></div>
+      </div>
+    </section>
+
     <section id="view-connect" class="view game" hidden>
       <div class="infobar">
         <span class="level" id="c-level">Level 1</span>

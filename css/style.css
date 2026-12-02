@@ -1113,3 +1113,37 @@ dialog[open] { animation: calmIn .28s var(--ease); }
 .co-spot .co-tile { min-width: 64px; font-size: 1.8rem; padding: 12px 14px; }
 .co-spot .co-tile.right { background: var(--correct); color: #fff; border-color: var(--correct); }
 .co-spot .co-tile.wrong { background: rgba(192, 57, 43, .12); border-color: #c0392b; }
+
+/* ---------- Lantern Words: a calm night sky ---------- */
+.l-wrap { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 8px 16px 24px; overflow-y: auto; }
+.l-clue { display: grid; justify-items: center; gap: 4px; min-height: 84px; padding: 10px 18px; border-radius: 20px; background: var(--surface); box-shadow: var(--soft-shadow); min-width: 60%; }
+.l-pic { font-size: 3rem; line-height: 1.1; }
+.l-gloss { font-size: 1.05rem; color: var(--muted); text-align: center; }
+.l-slots { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; min-height: 58px; }
+.l-slot { width: 50px; height: 54px; border-radius: 14px; border: 2px dashed var(--border-filled); display: grid; place-items: center; font-size: 1.6rem; font-weight: 600; transition: background .3s ease, border-color .3s ease; }
+.l-slot.on { border: 2px solid #e8b65a; background: rgba(242, 196, 109, .22); }
+.l-slots.glow .l-slot { box-shadow: 0 0 18px rgba(242, 196, 109, .7); }
+.l-sky {
+  position: relative; width: 100%; max-width: 440px; border-radius: 26px; overflow: hidden;
+  background: radial-gradient(120% 90% at 50% 100%, #2c4f80 0%, #17304f 55%, #0f2038 100%);
+  box-shadow: inset 0 0 40px rgba(0, 0, 0, .25);
+}
+.l-sky::before { content: ''; position: absolute; inset: 0; background-image: radial-gradient(1.5px 1.5px at 12% 20%, #dfe9f7 50%, transparent 51%), radial-gradient(1.2px 1.2px at 78% 12%, #dfe9f7 50%, transparent 51%), radial-gradient(1px 1px at 55% 30%, #dfe9f7 50%, transparent 51%), radial-gradient(1.3px 1.3px at 30% 70%, #dfe9f7 50%, transparent 51%), radial-gradient(1px 1px at 88% 60%, #dfe9f7 50%, transparent 51%); opacity: .7; pointer-events: none; }
+.lantern {
+  position: absolute; left: var(--x); top: var(--y); transform: translate(-50%, 0);
+  width: 66px; height: 76px; border: none; padding: 0; background: none; cursor: pointer;
+  animation: bob 4s ease-in-out var(--d) infinite;
+}
+.lantern span {
+  display: grid; place-items: center; width: 100%; height: 100%; border-radius: 22px 22px 26px 26px;
+  background: radial-gradient(80% 70% at 50% 40%, #ffe3a6 0%, #f2c46d 55%, #d99a3d 100%);
+  color: #3b2a10; font-size: 1.55rem; font-weight: 700;
+  box-shadow: 0 0 22px rgba(242, 196, 109, .55), inset 0 -6px 0 rgba(0, 0, 0, .08);
+}
+.lantern::before { content: ''; position: absolute; left: 50%; top: -10px; width: 2px; height: 10px; background: #b9c4d2; transform: translateX(-50%); }
+.lantern.lit { animation: rise 1s ease-out forwards; pointer-events: none; }
+.lantern.wobble span { animation: wobble .45s ease; }
+@keyframes bob { 0%, 100% { transform: translate(-50%, 0); } 50% { transform: translate(-50%, -8px); } }
+@keyframes rise { to { transform: translate(-50%, -160px); opacity: 0; } }
+@keyframes wobble { 25% { transform: rotate(-8deg); } 75% { transform: rotate(8deg); } }
+@media (prefers-reduced-motion: reduce) { .lantern { animation: none; } .lantern.lit { animation: none; opacity: .15; } }

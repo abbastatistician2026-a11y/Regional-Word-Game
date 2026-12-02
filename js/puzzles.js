@@ -369,3 +369,63 @@ export function makeMemory(cfg, entries, level, diff = 'medium') {
   ]), rand).map((c, id) => ({ ...c, id }));
   return { pairs, cards };
 }
+
+// ---------------- Lantern Words ----------------
+// A calm spelling game: the word's letters float as lanterns among a few decoys, and the player
+// lights them in order. Easy: short words, few decoys, a picture. Hard: longer words, decoys that
+// look almost the same (same letter, different vowel sign), and the meaning only.
+
+export function lanternSettings(cfg, level, diff = 'medium') {
+  const alpha = isAlphabet(cfg);
+  const L = effectiveLevel(level, diff);
+  const lenMin = alpha ? (L <= 10 ? 3 : L <= 30 ? 4 : 5) : (L <= 10 ? 2 : L <= 30 ? 3 : 3);
+  const lenMax = alpha ? (L <= 10 ? 4 : L <= 30 ? 5 : 7) : (L <= 10 ? 3 : L <= 30 ? 4 : 6);
+  return {
+    words: 4,
+    lenMin,
+    lenMax,
+    decoys: diff === 'easy' ? 2 : diff === 'hard' ? 5 : 3,
+    lookAlike: diff === 'hard' ? 0.8 : diff === 'medium' ? 0.4 : 0,
+    picture: diff !== 'hard',
+  };
+}
+
+/** Returns { words: [{ word, units, gloss, pic, lanterns: [{ id, text, real }] }], cat }. */
+export function makeLanterns(cfg, entries, level, diff = 'medium') {
+  const rand = seededRandom(seedFor(`${cfg.id}:lantern:${level}`, diff));
+  const st = lanternSettings(cfg, level, diff);
+  const english = cfg.id === 'en';
+  const fits = (e) => e.units.length >= st.lenMin && e.units.length <= st.lenMax
+    && (english ? !!emojiFor(e) : !!e.gloss);
+  let pool = entries.filter(fits);
+  // A theme for the level when it has enough words; otherwise any words.
+  const cat = categoryForLevel(cfg, level);
+  const themed = pool.filter((e) => e.cat === cat);
+  if (themed.length >= st.words) pool = themed;
+  const allUnits = [...new Set(entries.flatMap((e) => e.units))];
+  const chosen = [];
+  const seen = new Set();
+  for (const e of shuffle(pool, rand)) {
+    const key = (e.glossEn !== undefined ? e.glossEn : e.gloss) || e.word;
+    if (seen.has(key) || chosen.some((c) => c.word === e.word)) continue;
+    seen.add(key);
+    chosen.push(e);
+    if (chosen.length === st.words) break;
+  }
+  const words = chosen.map((e) => {
+    const inWord = new Set(e.units);
+    const first = (u) => Array.from(u)[0];
+    const alike = shuffle(allUnits.filter((u) => !inWord.has(u) && e.units.some((w) => first(w) === first(u))), rand);
+    const other = shuffle(allUnits.filter((u) => !inWord.has(u)), rand);
+    const decoys = [];
+    for (let i = 0; i < st.decoys; i++) {
+      const src = rand() < st.lookAlike && alike.length ? alike : other;
+      const u = src.find((x) => !decoys.includes(x));
+      if (u) decoys.push(u);
+    }
+    const lanterns = shuffle([...e.units.map((t) => ({ text: t, real: true })), ...decoys.map((t) => ({ text: t, real: false }))], rand)
+      .map((l, id) => ({ ...l, id }));
+    return { word: e.word, units: e.units, gloss: e.gloss || '', pic: st.picture || english ? emojiFor(e) : null, lanterns, cat: e.cat };
+  });
+  return { words, cat: themed.length >= st.words ? cat : null };
+}
