@@ -696,7 +696,8 @@ async function shareCard() {
 
 // ---------- prompts and reminders ----------
 function runPendingPrompts() {
-  if (document.querySelector('dialog[open]')) return;
+  // Only on the home screen, with nothing else open: never in the middle of a game.
+  if (active || document.querySelector('dialog[open]')) return;
   if (feedbackDue) {
     feedbackDue = false;
     openFeedback(settings, saveSettings, { language: lang ? lang.cfg.name : '' });
