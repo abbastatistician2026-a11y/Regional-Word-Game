@@ -107,7 +107,7 @@ function tamilSounds(tokens) {
 //    clear   = slower, for careful listening
 
 export const VOICE_STYLES = {
-  natural: { pitch: 1, rate: 0.88, letterRate: 0.72 },
+  natural: { pitch: 1, rate: 0.9, letterRate: 0.75 },
   clear: { pitch: 1, rate: 0.72, letterRate: 0.6 },
 };
 let voiceStyle = 'natural';

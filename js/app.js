@@ -94,24 +94,6 @@ function learnHelpers() {
   };
 }
 
-// The old child-like voice is gone: anyone who chose it now gets the natural voice.
-const voiceSetting = () => (settings.voice === 'clear' ? 'clear' : 'natural');
-
-function renderVoiceSetting() {
-  const v = voiceSetting();
-  document.querySelectorAll('#set-voice button').forEach((b) => {
-    b.classList.toggle('active', b.dataset.voice === v);
-    b.setAttribute('aria-checked', String(b.dataset.voice === v));
-  });
-}
-
-// Says a short word from the language being learned, so the player can compare voices.
-function testVoice() {
-  if (!lang) return;
-  const sample = lang.entries.find((e) => e.units && e.units.length >= 2 && e.units.length <= 4) || lang.entries[0];
-  if (sample) sayWord(sample.word, lang.cfg.id);
-}
-
 function sayWord(text, langId) {
   const cfg = LANGS[langId];
   if (!cfg) return;
@@ -160,7 +142,7 @@ function init() {
     if (!lang) $('dlg-lang').showModal();
   });
   setSounds(settings.sounds !== false);
-  setVoiceStyle(voiceSetting());
+  setVoiceStyle('natural'); // one well-tuned voice for everyone
   // Achievements already earned before this version are recorded quietly (no burst of messages).
   if (!settings.achieved) { settings.achieved = achievementState().list.filter((x) => x.earned).map((x) => x.id); saveSettings(); }
   initCloud({ onRemoteChange: refreshFromStorage });
@@ -429,7 +411,6 @@ function bind() {
     closeDrawer();
     renderReminderSetting();
     $('set-sounds').checked = settings.sounds !== false;
-    renderVoiceSetting();
     $('set-research').checked = !!settings.research;
     $('dlg-settings').showModal();
   });
@@ -553,16 +534,6 @@ function bind() {
   });
   $('st-share').addEventListener('click', shareCard);
   $('st-download').addEventListener('click', downloadCard);
-  $('set-voice').addEventListener('click', (e) => {
-    const b = e.target.closest('[data-voice]');
-    if (!b) return;
-    settings.voice = b.dataset.voice;
-    saveSettings();
-    setVoiceStyle(settings.voice);
-    renderVoiceSetting();
-    testVoice();
-  });
-  $('voice-test').addEventListener('click', testVoice);
   $('set-theme').addEventListener('click', (e) => {
     const b = e.target.closest('[data-theme]');
     if (!b) return;
