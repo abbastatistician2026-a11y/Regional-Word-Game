@@ -1,6 +1,7 @@
 // Daily Riddle generator. Pure functions: the same date and language always give the same riddle.
 import { seededRandom, shuffle } from './engine.js';
 import { CLUES } from './riddle-clues.js';
+import { withHistory } from './puzzles.js';
 
 // Classic riddles for English (original wording). Each: question, answer, three wrong answers.
 export const ENGLISH_RIDDLES = [
@@ -59,7 +60,17 @@ const clueOf = (e, english) => CLUES[enOf(e, english)] || null;
  *  - missing: a word with one piece hidden; the wrong pieces look almost the same
  *  - classic and unscramble (English only)
  */
+const dateKeyFor = (n) => new Date(EPOCH + (n - 1) * 86400000).toISOString().slice(0, 10);
+
+/** Today's riddle. Its answer is never one used in the last 30 days (when enough words exist). */
 export function makeRiddle(cfg, entries, dateKey) {
+  const n = riddleNumber(dateKey);
+  if (n < 1) return buildRiddle(cfg, entries, dateKey, new Set());
+  return withHistory(`riddle:${cfg.id}:${entries.length}`, n, 30,
+    (L, avoid) => buildRiddle(cfg, entries, dateKeyFor(L), avoid), (r) => r.explain.slice(0, 1));
+}
+
+function buildRiddle(cfg, entries, dateKey, avoid) {
   const rand = seededRandom(`${cfg.id}:riddle:${dateKey}`);
   const english = cfg.id === 'en';
   const n = riddleNumber(dateKey);
@@ -67,7 +78,12 @@ export function makeRiddle(cfg, entries, dateKey) {
     ? ['clue', 'classic', 'clue', 'unscramble', 'clue', 'classic', 'clue']
     : ['clue', 'clue', 'missing', 'clue', 'clue', 'missing', 'clue'];
   const kind = schedule[((n % 7) + 7) % 7];
-  const pick = (arr) => arr[Math.floor(rand() * arr.length)];
+  // Prefer answers not used recently.
+  const pick = (arr) => {
+    const fresh = arr.filter((e) => !e || typeof e !== 'object' || !avoid.has(e.word));
+    const from = fresh.length ? fresh : arr;
+    return from[Math.floor(rand() * from.length)];
+  };
   const build = { clue: clueRiddle, missing: missingRiddle, classic: classicRiddle, unscramble: unscrambleRiddle }[kind];
   return build({ cfg, entries, english, rand, pick, n }) || clueRiddle({ cfg, entries, english, rand, pick, n });
 }

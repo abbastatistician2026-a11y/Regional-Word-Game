@@ -19,6 +19,31 @@ export function effectiveLevel(level, diff = 'medium') {
 }
 const seedFor = (base, diff) => (diff && diff !== 'medium' ? `${base}:${diff}` : base);
 
+// ---------------- Fresh words ----------------
+// Each level avoids the words used in the last few levels of the same game, language and
+// difficulty, so levels never feel repeated. A level's words depend on the levels before it,
+// counted from the start of its block of 200 levels, so any level can be built on its own and
+// always comes out the same.
+const HISTORY_BLOCK = 200;
+const historyCache = new Map();
+export function withHistory(key, level, window, build, wordsOf, block = HISTORY_BLOCK) {
+  const start = level - ((level - 1) % block);
+  let h = historyCache.get(key);
+  if (!h) { h = new Map(); historyCache.set(key, h); }
+  const avoidFor = (L) => {
+    const avoid = new Set();
+    for (let j = Math.max(start, L - window); j < L; j++) for (const w of h.get(j)) avoid.add(w);
+    return avoid;
+  };
+  for (let L = start; L < level; L++) if (!h.has(L)) h.set(L, wordsOf(build(L, avoidFor(L))));
+  const result = build(level, avoidFor(level));
+  if (!h.has(level)) h.set(level, wordsOf(result));
+  return result;
+}
+/** The same list with words not used recently first (order otherwise kept). */
+const freshFirst = (list, avoid) => (avoid && avoid.size ? [...list.filter((e) => !avoid.has(e.word)), ...list.filter((e) => avoid.has(e.word))] : list);
+const histKey = (game, cfg, diff, entries) => `${game}:${cfg.id}:${diff}:${entries.length}`;
+
 export function categoryForLevel(cfg, level, offset = 0) {
   const order = shuffle(Object.keys(cfg.categories).sort(), seededRandom(`${cfg.id}:cats`));
   return order[(level - 1 + offset) % order.length];
@@ -48,14 +73,19 @@ export function searchSettings(cfg, level) {
  * Returns { size, grid: units[][], words: [{word, gloss, units, cells: [[r,c]...]}], cat }.
  */
 export function makeWordSearch(cfg, entries, level, diff = 'medium') {
+  return withHistory(histKey('search', cfg, diff, entries), level, 10,
+    (L, avoid) => buildWordSearch(cfg, entries, L, diff, avoid), (p) => p.words.map((w) => w.word));
+}
+
+function buildWordSearch(cfg, entries, level, diff, avoid) {
   const rand = seededRandom(seedFor(`${cfg.id}:search:${level}`, diff));
   const { size, count, dirs, minLen } = searchSettings(cfg, effectiveLevel(level, diff));
   for (let attempt = 0; attempt < Object.keys(cfg.categories).length; attempt++) {
     const cat = categoryForLevel(cfg, level, attempt);
-    const pool = shuffle(
+    const pool = freshFirst(shuffle(
       entries.filter((e) => e.cat === cat && e.units.length >= minLen && e.units.length <= size),
       rand,
-    );
+    ), avoid);
     if (pool.length < 3) continue;
     const grid = Array.from({ length: size }, () => new Array(size).fill(null));
     const words = [];
@@ -141,10 +171,11 @@ function unionUnits(words) {
 export function connectSettings(cfg, level) {
   const alpha = isAlphabet(cfg);
   return {
-    minLen: alpha ? 3 : 2,
+    // Easy may use short words; Medium and Hard use longer ones.
+    minLen: alpha ? (level <= 10 ? 3 : 4) : (level <= 30 ? 2 : 3),
     baseLen: alpha ? Math.min(7, 4 + Math.floor((level - 1) / 5)) : Math.min(5, 3 + Math.floor((level - 1) / 8)),
-    maxWheel: alpha ? Math.min(7, 5 + Math.floor((level - 1) / 8)) : Math.min(8, 5 + Math.floor((level - 1) / 6)),
-    words: Math.min(alpha ? 6 : 4, 3 + Math.floor((level - 1) / 6)),
+    maxWheel: alpha ? Math.min(7, 5 + Math.floor((level - 1) / 8)) : Math.min(8, 6 + Math.floor((level - 1) / 6)),
+    words: alpha ? Math.min(7, 4 + Math.floor((level - 1) / 8)) : Math.min(6, 4 + Math.floor((level - 1) / 10)),
   };
 }
 
@@ -168,6 +199,11 @@ function qualifyingBases(cfg, usable, len) {
  * then themed words from one category, then words from any category.
  */
 export function makeConnect(cfg, entries, level, diff = 'medium') {
+  return withHistory(histKey('connect', cfg, diff, entries), level, 12,
+    (L, avoid) => buildConnect(cfg, entries, L, diff, avoid), (p) => p.words.map((w) => w.word), 40);
+}
+
+function buildConnect(cfg, entries, level, diff, avoid) {
   const rand = seededRandom(seedFor(`${cfg.id}:connect:${level}`, diff));
   const st = connectSettings(cfg, effectiveLevel(level, diff));
   const usable = entries.filter((e) => e.units.length >= st.minLen && e.units.length <= MAX_SIDE);
@@ -181,26 +217,34 @@ export function makeConnect(cfg, entries, level, diff = 'medium') {
   const useBase = many || (bases.length >= 20 && level % 2 === 1) || (bases.length > 0 && level % 4 === 0);
   if (useBase) {
     const round = many ? level - 1 : bases.length >= 20 ? Math.floor((level - 1) / 2) : Math.floor(level / 4);
-    const base = bases[round % bases.length];
-    plans.push({ seed: base, pool: usable.filter((e) => e.word !== base.word && canSpell(e.units, base.units)), wheel: base.units });
+    // Skip base words used in the last few levels.
+    let base = bases[round % bases.length];
+    for (let k = 1; k < bases.length && avoid.has(base.word); k++) base = bases[(round + k) % bases.length];
+    plans.push({ seed: base, pool: usable.filter((e) => e.word !== base.word && canSpell(e.units, base.units)), wheel: base.units, avoid });
   }
   // 2. Each level starts from a different word (all words in a fixed shuffled order), and adds
   //    words from the same category if they cross, else words from any category.
   const order = seedOrder(cfg, usable, st.maxWheel - 1);
-  for (let k = 0; k < Math.min(order.length, 30); k++) {
+  let seeds = 0;
+  for (let k = 0; k < order.length && seeds < 14; k++) {
     const seed = order[(level - 1 + k * 37) % order.length];
+    if (avoid.has(seed.word)) continue; // start from a word not used recently
+    seeds++;
     const same = usable.filter((e) => e.word !== seed.word && e.cat === seed.cat && e.units.length <= st.maxWheel - 1);
     const any = usable.filter((e) => e.word !== seed.word && e.units.length <= st.maxWheel - 1);
-    plans.push({ seed, pool: same, cat: seed.cat }, { seed, pool: any });
+    plans.push({ seed, pool: same, cat: seed.cat, avoid }, { seed, pool: any, avoid });
   }
+  // Try the plans and keep the one with the most words, preferring words not used recently.
   let best = null;
+  let bestScore = -Infinity;
   const want = Math.max(2, st.words);
   for (const plan of plans) {
     const got = growCrossword(plan, st, want, rand);
     if (!got) continue;
-    if (!best || got.placed.length > best.placed.length) best = { ...got, plan };
-    // Good enough: enough words (themed ones need at least 3 to feel like a puzzle).
-    if (best.placed.length >= Math.min(want, 3)) break;
+    const reused = got.placed.filter((p) => avoid.has(p.entry.word)).length;
+    const score = got.placed.length - reused * 0.75;
+    if (score > bestScore) { best = { ...got, plan }; bestScore = score; }
+    if (got.placed.length >= want && reused === 0) break;
   }
   if (!best) throw new Error('Could not make a connect puzzle');
 
@@ -300,7 +344,7 @@ function growCrossword(plan, st, want, rand) {
   const used = new Set([plan.seed.word]);
   const meanings = new Set([(plan.seed.gloss || plan.seed.word).toLowerCase()]);
   let letters = plan.wheel ? null : new Set(plan.seed.units);
-  const pool = shuffle(plan.pool, rand);
+  const pool = freshFirst(shuffle(plan.pool, rand), plan.avoid);
   for (let pass = 0; pass < 2 && placed.length < want; pass++) {
     for (const w of pool) {
       if (placed.length >= want) break;
@@ -348,12 +392,17 @@ export function memorySettings(level, diff = 'medium') {
  * Returns { pairs: [{ word, gloss, pic, label }], cards: [{ id, pair, side: 'word'|'pic', text }] }.
  */
 export function makeMemory(cfg, entries, level, diff = 'medium') {
+  return withHistory(histKey('memory', cfg, diff, entries), level, 8,
+    (L, avoid) => buildMemory(cfg, entries, L, diff, avoid), (p) => p.pairs.map((x) => x.word));
+}
+
+function buildMemory(cfg, entries, level, diff, avoid) {
   const rand = seededRandom(seedFor(`${cfg.id}:memory:${level}`, diff));
   const st = memorySettings(level, diff);
   const usedPics = new Set();
   const usedGloss = new Set();
   const pairs = [];
-  for (const e of shuffle(entries.filter((x) => emojiFor(x)), rand)) {
+  for (const e of freshFirst(shuffle(entries.filter((x) => emojiFor(x)), rand), avoid)) {
     const pic = emojiFor(e);
     const g = (e.gloss || e.word).toLowerCase();
     if (usedPics.has(pic) || usedGloss.has(g)) continue; // every picture and meaning appears once
@@ -392,6 +441,11 @@ export function lanternSettings(cfg, level, diff = 'medium') {
 
 /** Returns { words: [{ word, units, gloss, pic, lanterns: [{ id, text, real }] }], cat }. */
 export function makeLanterns(cfg, entries, level, diff = 'medium') {
+  return withHistory(histKey('lantern', cfg, diff, entries), level, 15,
+    (L, avoid) => buildLanterns(cfg, entries, L, diff, avoid), (p) => p.words.map((w) => w.word));
+}
+
+function buildLanterns(cfg, entries, level, diff, avoid) {
   const rand = seededRandom(seedFor(`${cfg.id}:lantern:${level}`, diff));
   const st = lanternSettings(cfg, level, diff);
   const english = cfg.id === 'en';
@@ -401,11 +455,13 @@ export function makeLanterns(cfg, entries, level, diff = 'medium') {
   // A theme for the level when it has enough words; otherwise any words.
   const cat = categoryForLevel(cfg, level);
   const themed = pool.filter((e) => e.cat === cat);
-  if (themed.length >= st.words) pool = themed;
+  // Use the theme only if it still has enough words not used recently.
+  const themedOk = themed.filter((e) => !avoid.has(e.word)).length >= st.words;
+  if (themedOk) pool = themed;
   const allUnits = [...new Set(entries.flatMap((e) => e.units))];
   const chosen = [];
   const seen = new Set();
-  for (const e of shuffle(pool, rand)) {
+  for (const e of freshFirst(shuffle(pool, rand), avoid)) {
     const key = (e.glossEn !== undefined ? e.glossEn : e.gloss) || e.word;
     if (seen.has(key) || chosen.some((c) => c.word === e.word)) continue;
     seen.add(key);
@@ -427,5 +483,5 @@ export function makeLanterns(cfg, entries, level, diff = 'medium') {
       .map((l, id) => ({ ...l, id }));
     return { word: e.word, units: e.units, gloss: e.gloss || '', pic: st.picture || english ? emojiFor(e) : null, lanterns, cat: e.cat };
   });
-  return { words, cat: themed.length >= st.words ? cat : null };
+  return { words, cat: themedOk ? cat : null };
 }
