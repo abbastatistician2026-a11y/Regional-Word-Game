@@ -5,7 +5,7 @@
 
 const L = (char, sound, hint = '') => ({ char, sound, hint });
 
-export const COURSES = {
+const RAW = {
   hi: {
     script: 'Devanagari',
     base: 'क',
@@ -71,6 +71,36 @@ export const COURSES = {
     ],
   },
 };
+
+// Short lessons: each letters/signs lesson above is split into parts of 2–3 letters, so a lesson
+// takes a few minutes. OLD_TO_NEW maps a lesson number from before the split to the new one.
+const MAX_PER_LESSON = 3;
+export const COURSES = {};
+export const OLD_TO_NEW = {};
+for (const [id, course] of Object.entries(RAW)) {
+  const lessons = [];
+  const map = [];
+  for (const l of course.lessons) {
+    map.push(lessons.length);
+    const n = l.items.length;
+    if ((l.kind === 'letters' || l.kind === 'signs') && n > MAX_PER_LESSON) {
+      const parts = Math.ceil(n / MAX_PER_LESSON);
+      const base = Math.floor(n / parts);
+      const extra = n % parts;
+      let at = 0;
+      for (let i = 0; i < parts; i++) {
+        const size = base + (i < extra ? 1 : 0);
+        lessons.push({ ...l, title: `${l.title} · part ${i + 1}`, items: l.items.slice(at, at + size), group: l.title });
+        at += size;
+      }
+    } else {
+      lessons.push({ ...l, group: l.title });
+    }
+  }
+  map.push(lessons.length);
+  COURSES[id] = { ...course, lessons };
+  OLD_TO_NEW[id] = map;
+}
 
 /** Course length in days (one lesson a day), or 0 if the language has no course (English). */
 export const courseDays = (langId) => (COURSES[langId] ? COURSES[langId].lessons.length : 0);

@@ -1,5 +1,5 @@
 // Script Course: learn to read a new script from zero, one short lesson a day.
-import { COURSES, courseDays } from '../course-data.js';
+import { COURSES, courseDays, OLD_TO_NEW } from '../course-data.js';
 import { buildLesson, lessonResult } from '../course-engine.js';
 import { $, store, esc, toast, quickHelp, haptic } from '../ui.js';
 import { localDateKey, shuffle } from '../engine.js';
@@ -12,7 +12,20 @@ let run = null; // { index, steps, i, correct, total, combo, matchSel }
 let bound = false;
 
 const key = (langId) => `rwg:${langId}:course`;
-const loadP = (langId) => ({ lesson: 0, stars: [], letters: {}, started: null, done: null, ...store.get(key(langId), {}) });
+function loadP(langId) {
+  const p = { lesson: 0, stars: [], letters: {}, started: null, done: null, ...store.get(key(langId), {}) };
+  // Lessons became shorter (version 2): move old lesson numbers to the new ones, keeping stars.
+  if (!p.v && (p.lesson || p.stars.length) && OLD_TO_NEW[langId]) {
+    const map = OLD_TO_NEW[langId];
+    const stars = [];
+    p.stars.forEach((st, i) => { for (let j = map[i]; j < (map[i + 1] ?? map[i] + 1); j++) stars[j] = st; });
+    p.lesson = map[Math.min(p.lesson, map.length - 1)];
+    p.stars = stars;
+    p.v = 2;
+    store.set(key(langId), p);
+  } else if (!p.v) p.v = 2;
+  return p;
+}
 const saveP = () => store.set(key(C.cfg.id), P);
 
 export default {
@@ -56,14 +69,14 @@ function showMap() {
   $('co-title').textContent = `Learn to read ${C.cfg.name}`;
   $('co-sub').textContent = P.done
     ? 'Course complete! Play any lesson again to keep the letters fresh.'
-    : `${days} short lessons, about 5–10 minutes each. One lesson a day works well, but go at your own pace.`;
+    : `${days} bite-sized lessons of 2–3 letters, about 3 minutes each. Each new letter is hooked to a word you already know.`;
   $('co-progress').style.width = `${(P.lesson / days) * 100}%`;
   $('co-map').innerHTML = course.lessons.map((l, i) => {
     const locked = i > P.lesson;
     const stars = P.stars[i] || 0;
     const state = i < P.lesson ? 'done' : i === P.lesson && !P.done ? 'next' : locked ? 'locked' : 'done';
     return `<button class="co-lesson ${state}" data-lesson="${i}" ${locked ? 'disabled' : ''}>
-      <span class="co-day">Day ${i + 1}</span>
+      <span class="co-day">Lesson ${i + 1}</span>
       <span class="co-name">${esc(l.title)}</span>
       <span class="co-letters" style='font-family:${C.cfg.font}' dir="${C.cfg.dir}">${esc(l.items.slice(0, 6).map((it) => (l.kind === 'signs' ? course.base + it.char : it.char)).join(' ')) || '📖'}</span>
       <span class="co-stars">${locked ? '🔒' : stars ? '★'.repeat(stars) + '☆'.repeat(3 - stars) : i === P.lesson ? 'Start ▶' : ''}</span>
@@ -98,8 +111,21 @@ function renderStep() {
       <div class="co-big" ${font}>${esc(s.display)}</div>
       <p class="co-sound">“${esc(s.sound)}” ${say(s.display)}</p>
       ${s.hint ? `<p class="co-hint">${esc(s.hint)}</p>` : ''}
-      ${ex ? `<div class="co-example"><span class="muted small">In a word</span><div><b ${font}>${esc(ex.word)}</b> ${say(ex.word)}</div><span>${esc(C.learn.info(ex.word).roman)}${C.learn.info(ex.word).roman ? ' · ' : ''}${esc(ex.gloss)}</span></div>` : ''}
+      ${s.anchor ? `<div class="co-anchor"><span class="muted small">You already know this word</span>
+        <div class="co-anchor-word" ${font}>${s.anchor.units.map((u, i) => `<span class="${i === s.anchor.hit ? 'hit' : ''}">${esc(u)}</span>`).join('')}</div>
+        <span>= <b>${esc(s.anchor.en)}</b> ${say(s.anchor.word)}</span></div>` : ''}
+      ${!s.anchor && ex ? `<div class="co-example"><span class="muted small">In a word</span><div><b ${font}>${esc(ex.word)}</b> ${say(ex.word)}</div><span>${esc(C.learn.info(ex.word).roman)}${C.learn.info(ex.word).roman ? ' · ' : ''}${esc(ex.gloss)}</span></div>` : ''}
       <button class="primary big" data-next>Got it ▶</button>`;
+  } else if (s.type === 'spot') {
+    html = `<p class="co-kicker">Spot it</p>
+      <p class="co-prompt">This word means <b>“${esc(s.en)}”</b></p>
+      <p class="co-prompt">Tap the part that sounds <b>“${esc(s.prompt)}”</b></p>
+      <div class="co-spot" ${font}>${s.units.map((u, i) => `<button class="co-tile" data-opt="${i}">${esc(u)}</button>`).join('')}</div>`;
+  } else if (s.type === 'known') {
+    html = `<p class="co-kicker">A word you already know</p>
+      <div class="co-big word" ${font}>${esc(s.word)}</div>
+      <p class="co-prompt">Sound it out. What is it? ${say(s.word)}</p>
+      <div class="co-options">${s.options.map((o) => `<button class="r-opt" data-opt="${esc(o)}">${esc(o)}</button>`).join('')}</div>`;
   } else if (s.type === 'pick') {
     html = `<p class="co-kicker">Pop the right letter</p>
       <p class="co-prompt">Which one says <b>“${esc(s.prompt)}”</b>?</p>

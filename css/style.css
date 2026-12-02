@@ -1103,3 +1103,13 @@ dialog[open] { animation: calmIn .28s var(--ease); }
 .sbar.good .sbar-fill { background: linear-gradient(90deg, #8fb2dd, #3d73bf); }
 .sbar.mid .sbar-fill { background: #b9c8db; }
 .sbar.low .sbar-fill { background: #d9c7a3; }
+
+/* Script Course: anchor words and "Spot it" */
+.co-anchor { margin: 12px auto 4px; padding: 12px 14px; border-radius: 16px; background: var(--bg-2); display: grid; gap: 6px; justify-items: center; max-width: 320px; }
+.co-anchor-word { font-size: 2rem; letter-spacing: .02em; }
+.co-anchor-word span { padding: 0 2px; border-radius: 8px; }
+.co-anchor-word .hit { background: rgba(61, 115, 191, .18); color: var(--accent-text); box-shadow: 0 0 0 2px rgba(61, 115, 191, .35); }
+.co-spot { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin: 16px 0; }
+.co-spot .co-tile { min-width: 64px; font-size: 1.8rem; padding: 12px 14px; }
+.co-spot .co-tile.right { background: var(--correct); color: #fff; border-color: var(--correct); }
+.co-spot .co-tile.wrong { background: rgba(192, 57, 43, .12); border-color: #c0392b; }

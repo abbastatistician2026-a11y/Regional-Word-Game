@@ -2,6 +2,7 @@
 import { COURSES } from './course-data.js';
 import { seededRandom, shuffle } from './engine.js';
 import { romanize } from './learn.js';
+import { ANCHORS } from './anchor-words.js';
 
 const BASE_SOUND = { hi: 'k', kn: 'k', ta: 'k' };
 
@@ -43,6 +44,23 @@ function exampleFor(entries, text) {
 }
 
 /**
+ * "Words you already know" (bus, car, phone…) written in the script, split into letters.
+ * Each new letter is hooked to one of them, so it sticks to something already in memory.
+ */
+function anchorList(langId, script) {
+  return (ANCHORS[langId] || []).map(([w, en]) => {
+    const word = script.normalize(w);
+    return { word, en, units: script.segment(word) };
+  });
+}
+
+/** The anchor word that shows `text` best: the letter appears in exactly one of its parts. */
+function anchorFor(anchors, text, rand) {
+  const hits = anchors.filter((a) => a.units.filter((u) => u.includes(text)).length === 1 && a.units.length >= 2);
+  return hits.length ? hits[Math.floor(rand() * hits.length)] : null;
+}
+
+/**
  * Steps for one lesson. `mastery` = { char: { ok, n } } from earlier play, used to bring
  * back weak letters for review. Each step has a `type`:
  *   meet  { display, sound, hint, example }
@@ -60,23 +78,56 @@ export function buildLesson(langId, cfg, script, entries, index, mastery = {}, s
   const mine = pool.filter((p) => p.li === index);
 
   if (lesson.kind === 'letters' || lesson.kind === 'signs') {
+    const anchors = anchorList(langId, script);
+    const spots = [];
     for (const p of mine) {
       const d = display(course, lesson, p.item);
-      steps.push({ type: 'meet', display: d, sound: soundOf(langId, lesson, p.item), hint: p.item.hint, example: exampleFor(entries, d), char: p.item.char });
+      const anchor = anchorFor(anchors, p.item.char, rand);
+      const hit = anchor ? anchor.units.findIndex((u) => u.includes(p.item.char)) : -1;
+      steps.push({ type: 'meet', display: d, sound: soundOf(langId, lesson, p.item), hint: p.item.hint, example: exampleFor(entries, d), char: p.item.char,
+        anchor: anchor ? { word: anchor.word, en: anchor.en, units: anchor.units, hit } : null });
+      // "Spot it": find the new letter inside a word you already know.
+      // At least 3 parts, so there are at least 3 choices.
+      const fits = (a) => a.units.filter((u) => u.includes(p.item.char)).length === 1 && a.units.length >= 3;
+      const other = anchors.filter((a) => a !== anchor && fits(a));
+      const spotWord = other.length ? other[Math.floor(rand() * other.length)] : anchor && fits(anchor) ? anchor : null;
+      if (spotWord) {
+        const ans = spotWord.units.findIndex((u) => u.includes(p.item.char));
+        spots.push({ type: 'spot', word: spotWord.word, en: spotWord.en, units: spotWord.units, answer: String(ans), prompt: soundOf(langId, lesson, p.item), char: p.item.char,
+          options: spotWord.units.map((_, k) => String(k)) });
+      }
     }
-    // Earlier letters the learner found hard come back for review.
+    steps.push(...spots);
+    // Earlier letters the learner found hard come back for review (short lessons: 2 at most).
     const weak = pool.filter((p) => p.li < index)
-      .sort((a, b) => score(mastery, a.item.char) - score(mastery, b.item.char)).slice(0, 3);
+      .sort((a, b) => score(mastery, a.item.char) - score(mastery, b.item.char)).slice(0, 2);
     const rounds = shuffle([...mine, ...mine, ...weak], rand);
-    for (const p of rounds.slice(0, Math.min(12, rounds.length))) {
+    for (const p of rounds.slice(0, Math.min(8, rounds.length))) {
       const wrong = distractors(course, langId, pool, p, rand);
       if (wrong.length < 2) continue;
       const answer = display(course, p.lesson, p.item);
       steps.push({ type: 'pick', prompt: soundOf(langId, p.lesson, p.item), answer, char: p.item.char,
         options: shuffle([answer, ...wrong.map((w) => display(course, w.lesson, w.item))], rand) });
     }
-    const pairs = shuffle(mine, rand).slice(0, 5).map((p) => [display(course, lesson, p.item), soundOf(langId, lesson, p.item)]);
-    if (pairs.length >= 3) steps.push({ type: 'match', pairs });
+    // Match: this lesson's letters plus the ones just before them (same kind), 3–4 pairs.
+    const before = pool.filter((p) => p.li < index && p.lesson.kind === lesson.kind).slice(-4);
+    const pairList = [...mine, ...shuffle(before, rand)].slice(0, 4);
+    const seenSound = new Set();
+    const pairs = pairList.map((p) => [display(course, p.lesson, p.item), soundOf(langId, p.lesson, p.item)])
+      .filter(([, snd]) => !seenSound.has(snd) && seenSound.add(snd));
+    if (pairs.length >= 3) steps.push({ type: 'match', pairs: shuffle(pairs, rand) });
+    // Read a word you already know: anchor words made mostly of letters learned so far.
+    const known = new Set(pool.map((p) => p.item.char));
+    const readable = anchors.map((a) => {
+      const letters = Array.from(a.word).filter((ch) => script.kind(ch) === 'consonant' || script.kind(ch) === 'vowel' || script.kind(ch) === 'letter');
+      const share = letters.length ? letters.filter((ch) => known.has(ch)).length / letters.length : 0;
+      const hasNew = mine.some((p) => a.word.includes(p.item.char));
+      return { a, score: share + (hasNew ? 0.5 : 0) };
+    }).filter((x) => x.score >= 0.5).sort((x, y) => y.score - x.score).slice(0, 4).map((x) => x.a);
+    for (const a of shuffle(readable, rand).slice(0, 2)) {
+      const wrong = shuffle(anchors.filter((o) => o.en !== a.en), rand).slice(0, 3).map((o) => o.en);
+      steps.push({ type: 'known', word: a.word, answer: a.en, options: shuffle([a.en, ...wrong], rand) });
+    }
     if (lesson.kind === 'signs') {
       const signs = course.lessons.filter((l) => l.kind === 'signs').flatMap((l) => l.items);
       const consonants = course.lessons.filter((l) => l.kind === 'letters').flatMap((l) => l.items).filter((i) => script.kind(i.char) === 'consonant');

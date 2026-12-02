@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createScript, buildWordList } from '../js/engine.js';
-import { COURSES, courseDays } from '../js/course-data.js';
+import { COURSES, courseDays, OLD_TO_NEW } from '../js/course-data.js';
 import { buildLesson, lessonResult } from '../js/course-engine.js';
 import hi from '../js/lang/hi.js';
 import kn from '../js/lang/kn.js';
@@ -10,12 +10,41 @@ import ur from '../js/lang/ur.js';
 
 const LANGS = { hi, kn, ta, ur };
 
-test('course lengths', () => {
-  assert.equal(courseDays('hi'), 10);
-  assert.equal(courseDays('kn'), 10);
-  assert.equal(courseDays('ta'), 9);
-  assert.equal(courseDays('ur'), 7);
+test('course lengths: short lessons of at most 3 letters', () => {
+  assert.equal(courseDays('hi'), 23);
+  assert.equal(courseDays('kn'), 25);
+  assert.equal(courseDays('ta'), 18);
+  assert.equal(courseDays('ur'), 17);
   assert.equal(courseDays('en'), 0, 'English needs no script course');
+  for (const c of Object.values(COURSES)) {
+    for (const l of c.lessons) if (l.kind === 'letters' || l.kind === 'signs') assert.ok(l.items.length >= 1 && l.items.length <= 3, l.title);
+  }
+});
+
+test('old lesson numbers move to the start of the same lessons', () => {
+  for (const [id, map] of Object.entries(OLD_TO_NEW)) {
+    for (let i = 1; i < map.length; i++) assert.ok(map[i] > map[i - 1], id);
+    assert.equal(map[map.length - 1], courseDays(id), `${id}: a finished course stays finished`);
+  }
+});
+
+test('new letters are hooked to words the learner already knows', () => {
+  for (const [id, cfg] of Object.entries(LANGS)) {
+    const script = createScript(cfg.script);
+    const entries = buildWordList(cfg, script);
+    let anchored = 0;
+    COURSES[id].lessons.forEach((_, i) => {
+      const { steps } = buildLesson(id, cfg, script, entries, i, {}, 'a');
+      for (const s of steps.filter((x) => x.type === 'meet' && x.anchor)) {
+        anchored++;
+        assert.ok(s.anchor.units[s.anchor.hit].includes(s.char), `${id}: highlighted part holds the letter`);
+      }
+      for (const s of steps.filter((x) => x.type === 'spot')) {
+        assert.equal(s.units.filter((u) => u.includes(s.char)).length, 1, `${id}: only one part holds the letter`);
+      }
+    });
+    assert.ok(anchored >= 15, `${id}: only ${anchored} letters have a known word`);
+  }
 });
 
 test('every script letter on the keyboard is taught', () => {
