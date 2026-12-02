@@ -159,10 +159,10 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .tile.filled { border-color: var(--border-filled); animation: pop 0.1s; }
 .tile.ghost { color: var(--muted); border-style: dashed; }
 .tile.correct, .tile.near, .tile.present, .tile.absent { color: var(--on-color); border-color: transparent; }
-.tile.correct { background: var(--correct); }
-.tile.near { background: var(--near); }
-.tile.present { background: var(--present); }
-.tile.absent { background: var(--absent); }
+.tile.correct { background: var(--t-correct); }
+.tile.near { background: var(--t-near); }
+.tile.present { background: var(--t-present); }
+.tile.absent { background: var(--t-absent); }
 /* Shape markers so the result is readable without colour */
 .tile.near::after, .tile.present::after {
   position: absolute;
@@ -242,9 +242,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
 }
 .key:active { filter: brightness(0.85); }
 .key.wide { flex: 1.6 1 0; max-width: 76px; font-size: 0.8rem; font-family: system-ui, sans-serif; font-weight: 700; }
-.key.correct { background: var(--correct); color: var(--on-color); }
-.key.present { background: var(--present); color: var(--on-color); }
-.key.absent { background: var(--absent); color: var(--on-color); opacity: 0.75; }
+.key.correct { background: var(--t-correct); color: var(--on-color); }
+.key.present { background: var(--t-present); color: var(--on-color); }
+.key.absent { background: var(--t-absent); color: var(--on-color); opacity: 0.75; }
 .key:disabled { opacity: 0.35; cursor: default; }
 
 /* Dialogs */
@@ -1162,3 +1162,8 @@ dialog[open] { animation: calmIn .28s var(--ease); }
 
 /* Anything marked hidden stays hidden, whatever its display style */
 [hidden] { display: none !important; }
+
+/* Guess the Word tiles: the app's own colours (blue, violet, orange, grey) */
+:root { --t-correct: #2f63a8; --t-near: #7a5fb5; --t-present: #cf7a35; --t-absent: #8892a2; }
+body.dark { --t-correct: #3a72bd; --t-near: #8669c2; --t-present: #c56f2b; --t-absent: #3a465c; }
+body.contrast { --t-correct: #e66c00; --t-near: #cc79a7; --t-present: #56b4e9; }

@@ -103,15 +103,15 @@ All puzzles are generated from the word lists, so a new language works in every 
 
 - **Daily streak**: days in a row on which the player finished at least one puzzle in any game and any language. It is shown on the home screen.
 - **Game streaks**: the same, counted separately for each game.
-- **Streak freezes** 🧊: if a day is missed, a freeze is used automatically and the daily streak survives. Players earn one for every 7 days in a row and can hold up to 2. Freezes only protect the daily streak, not the game streaks. They are free and can't be bought.
+- **Streak shields** 🛡️ (stored as `freezes` in the code): if a day is missed, a shield is used automatically and the daily streak survives. Players earn one for every 7 days in a row and can hold up to 2. Shields only protect the daily streak, not the game streaks. They are free and can't be bought.
 - **Streak badges** 🏆 at 3, 7, 14, 30, 50, 100, 200 and 365 days.
-- **Achievement card**: a 1080×1350 image showing the player's name, streak, best streak, freezes, game streaks and levels, and badges. It can be shared directly through the phone's share sheet (WhatsApp, Instagram and so on) or downloaded. The name is stored only on the phone, and the image is drawn on the phone.
+- **Achievement card**: a 1080×1350 image showing the player's name, streak, best streak, shields, game streaks and levels, and badges. It can be shared directly through the phone's share sheet (WhatsApp, Instagram and so on) or downloaded. The name is stored only on the phone, and the image is drawn on the phone.
 
 The logic is in `js/streaks.js` (tested in `tests/streaks.test.mjs`); the image is drawn in `js/card.js`.
 
 ## Google sign-in and cloud save
 
-Sign-in is **optional**: everyone can still play straight away without an account. Signing in with Google saves all progress (levels, stats, streaks, freezes, hints and settings for every language) to the cloud and keeps it in sync on every device.
+Sign-in is **optional**: everyone can still play straight away without an account. Signing in with Google saves all progress (levels, stats, streaks, shields, hints and settings for every language) to the cloud and keeps it in sync on every device.
 
 - Changes upload about 2 seconds after they happen, and immediately when the app is closed or comes back online.
 - Changes made on another device arrive live.

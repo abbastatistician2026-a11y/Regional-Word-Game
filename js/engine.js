@@ -245,7 +245,7 @@ export function dailyEntry(entries, lengths, langId, d = new Date()) {
 }
 
 export const EMOJI = {
-  normal: { correct: '🟩', near: '🟦', present: '🟨', absent: '⬛' },
+  normal: { correct: '🟦', near: '🟪', present: '🟧', absent: '⬜' },
   contrast: { correct: '🟧', near: '🟪', present: '🟦', absent: '⬛' },
 };
 

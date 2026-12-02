@@ -159,7 +159,7 @@ function renderAll() {
 
 function renderInfo() {
   const cat = C.cfg.categories[game.cat];
-  $('g-level').textContent = game.mode === 'daily' ? `Daily #${game.day}` : game.tutorial ? 'Tutorial' : `Level ${game.level}`;
+  $('g-level').textContent = game.mode === 'daily' ? 'Word of the day' : game.tutorial ? 'Tutorial' : `Level ${game.level}`;
   $('g-cat').textContent = cat ? cat.en : '';
   $('g-hints').textContent = progress.hints;
   $('g-hint').disabled = !canHint();
@@ -465,7 +465,7 @@ function result() {
 }
 
 function shareText() {
-  const head = game.mode === 'daily' ? `Daily #${game.day}` : `Level ${game.level}`;
+  const head = game.mode === 'daily' ? `Word of the day, ${new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}` : `Level ${game.level}`;
   const score = game.won ? `${game.guesses.length}/${game.tries}` : `X/${game.tries}`;
   const grid = shareGrid(game.evals, { rtl: C.cfg.dir === 'rtl', contrast: !!C.settings.contrast });
   return `Word Games India · Guess the Word (${C.cfg.name}) · ${head} · ${score}\n${grid}\n${gameUrl(C.cfg.id)}`;

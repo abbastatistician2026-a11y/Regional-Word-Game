@@ -41,7 +41,7 @@ Every game has three separate level tracks. Pick any finished level to play agai
 • My Word Book saves every word you meet
 
 🔥 STREAKS AND REWARDS
-• Daily streaks, with streak freezes that protect them
+• Daily streaks, with streak shields that protect them
 • Badges for milestones
 • Share a beautiful streak card with your name on WhatsApp
 

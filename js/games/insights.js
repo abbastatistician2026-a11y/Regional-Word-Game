@@ -77,7 +77,7 @@ function render() {
   // Practice time, last 14 days
   const d14 = lastDays(a.days, today, 14);
   const mins = d14.map((d) => d.minutes);
-  $('in-time').innerHTML = bars(d14.map((d) => ({ label: d.label.split(' ')[0], value: d.minutes })), { unit: 'm', label: 'Minutes played each day' });
+  $('in-time').innerHTML = bars(d14.map((d) => ({ label: d.label.split(' ')[0], value: d.minutes })), { unit: ' min', label: 'Minutes played each day' });
   const week = mins.slice(-7).reduce((s, m) => s + m, 0);
   const prev = mins.slice(0, 7).reduce((s, m) => s + m, 0);
   $('in-time-note').textContent = week + prev < 1 ? 'Play a little to see this.'

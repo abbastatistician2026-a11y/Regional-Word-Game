@@ -566,7 +566,7 @@ function checkStreaksOnOpen() {
   const events = reconcile(streaks, localDateKey());
   saveStreaks();
   for (const e of events) {
-    if (e.type === 'frozen') setTimeout(() => toast(`🧊 A streak freeze saved your ${e.saved}-day streak`, 3500), 600);
+    if (e.type === 'frozen') setTimeout(() => toast(`🛡️ A streak shield saved your ${e.saved}-day streak`, 3500), 600);
     if (e.type === 'lost') setTimeout(() => toast(`Your ${e.length}-day streak ended. Play today to start a new one!`, 3500), 600);
   }
 }
@@ -586,8 +586,8 @@ function playedToday(game, meta = {}) {
   const notes = [];
   for (const e of events) {
     if (e.type === 'day') notes.push(e.current === 1 ? '🔥 Streak started: day 1' : `🔥 ${e.current}-day streak!`);
-    if (e.type === 'freeze') notes.push('🧊 You earned a streak freeze');
-    if (e.type === 'frozen') notes.push(`🧊 A freeze saved your streak`);
+    if (e.type === 'freeze') notes.push('🛡️ You earned a streak shield');
+    if (e.type === 'frozen') notes.push(`🛡️ A shield saved your streak`);
   }
   notes.push(...newAchievements());
   return notes;
@@ -600,7 +600,7 @@ function renderStreakBanner() {
   $('home-streak-num').textContent = n;
   $('home-streak-sub').textContent = playedToday ? 'Done today ✓' : 'Play today to keep it';
   $('home-streak').classList.toggle('done', playedToday);
-  $('home-freezes').textContent = `🧊 ${streaks.freezes}`;
+  $('home-freezes').textContent = `🛡️ ${streaks.freezes}`;
 }
 
 function openStreak() {
@@ -609,13 +609,13 @@ function openStreak() {
   $('st-current').textContent = n;
   $('st-row').innerHTML = statCells([
     [streaks.overall.best, 'Best streak'],
-    [`${'🧊'.repeat(streaks.freezes) || 0}`, 'Freezes'],
+    [`${'🛡️'.repeat(streaks.freezes) || 0}`, 'Shields'],
     [`${achievementState().earned}/${ACHIEVEMENTS.length}`, 'Achievements'],
   ]);
   const names = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
   $('st-week').innerHTML = recentDays(streaks, today, 7).map((d) => {
     const wd = names[new Date(d.day * 86400000).getUTCDay()];
-    const icon = d.state === 'played' ? '🔥' : d.state === 'frozen' ? '🧊' : '·';
+    const icon = d.state === 'played' ? '🔥' : d.state === 'frozen' ? '🛡️' : '·';
     return `<div class="wday${d.today ? ' today' : ''}${d.state ? ` ${d.state}` : ''}"><span>${wd}</span><b>${icon}</b></div>`;
   }).join('');
   $('st-games').innerHTML = Object.values(GAMES).map((g) => {

@@ -85,8 +85,8 @@ test('pickWord does not repeat until the pool is used up', () => {
 });
 
 test('share grid reverses rows for RTL', () => {
-  assert.equal(shareGrid([[CORRECT, ABSENT]]), '🟩⬛');
-  assert.equal(shareGrid([[CORRECT, ABSENT]], { rtl: true }), '⬛🟩');
+  assert.equal(shareGrid([[CORRECT, ABSENT]]), '🟦⬜');
+  assert.equal(shareGrid([[CORRECT, ABSENT]], { rtl: true }), '⬜🟦');
 });
 
 test('all languages build word lists', () => {

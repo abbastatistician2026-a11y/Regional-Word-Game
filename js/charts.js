@@ -16,7 +16,7 @@ function frame(h, body, label) {
 
 /** Bar chart. items: [{ label, value }], options: { avg: number[] (line), unit } */
 export function bars(items, { avg = null, unit = '', label = 'Bar chart', h = 170 } = {}) {
-  const left = 30;
+  const left = unit.length > 1 ? 50 : 30;
   const bottom = h - 22;
   const top = 12;
   const max = nice(Math.max(1, ...items.map((i) => i.value), ...(avg || [])));
@@ -25,13 +25,13 @@ export function bars(items, { avg = null, unit = '', label = 'Bar chart', h = 17
   for (const f of [0, 0.5, 1]) {
     const y = bottom - (bottom - top) * f;
     body += `<line x1="${left}" x2="${W - 4}" y1="${y}" y2="${y}" style="stroke:var(--border)" stroke-dasharray="${f ? '3 4' : ''}"/>`;
-    body += `<text x="${left - 5}" y="${y + 4}" text-anchor="end" class="ax">${+(max * f).toFixed(1)}${unit}</text>`;
+    body += `<text x="${left - 5}" y="${y + 4}" text-anchor="end" class="ax">${Math.round(max * f)}${esc(unit)}</text>`;
   }
   items.forEach((it, i) => {
     const bh = ((bottom - top) * it.value) / max;
     const x = left + i * bw + bw * 0.18;
     const w = bw * 0.64;
-    if (it.value > 0) body += `<rect x="${x}" y="${bottom - bh}" width="${w}" height="${Math.max(bh, 2)}" rx="${Math.min(5, w / 2)}" fill="url(#barg)"><title>${esc(it.label)}: ${it.value.toFixed(1)}${esc(unit)}</title></rect>`;
+    if (it.value > 0) body += `<rect x="${x}" y="${bottom - bh}" width="${w}" height="${Math.max(bh, 2)}" rx="${Math.min(5, w / 2)}" fill="url(#barg)"><title>${esc(it.label)}: ${Math.round(it.value)}${esc(unit)}</title></rect>`;
     if (items.length <= 7 || i % Math.ceil(items.length / 7) === 0 || i === items.length - 1) {
       body += `<text x="${x + w / 2}" y="${h - 6}" text-anchor="middle" class="ax">${esc(it.label)}</text>`;
     }

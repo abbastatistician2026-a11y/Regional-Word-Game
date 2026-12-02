@@ -98,8 +98,8 @@ export function drawCard(canvas, data) {
   // Best + freezes
   ctx.font = `600 38px ${FONT}`;
   ctx.fillStyle = 'rgba(255,255,255,0.9)';
-  const freezes = data.freezes ? '🧊'.repeat(data.freezes) : '0';
-  ctx.fillText(`Best: ${data.best} days   ·   Freezes: ${freezes}`, W / 2, 905);
+  const freezes = data.freezes ? '🛡️'.repeat(data.freezes) : '0';
+  ctx.fillText(`Best: ${data.best} days   ·   Shields: ${freezes}`, W / 2, 905);
 
   // Game panel
   const px = 80;
