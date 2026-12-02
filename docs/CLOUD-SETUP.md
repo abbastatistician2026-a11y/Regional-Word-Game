@@ -33,7 +33,8 @@ You can find these values again any time: ⚙ **Project settings → General →
 1. **Build → Authentication → Get started.**
 2. **Sign-in method** tab → **Google** → switch **Enable** on.
 3. **Project support email:** choose your admin email for now (Step 8 explains how to show statstech2023 instead) → **Save**.
-4. **Settings** tab → **Authorized domains** → **Add domain**, and add each of these:
+4. Still on **Sign-in method**, click **Add new provider → Email/Password** → switch **Enable** on (leave "Email link" off) → **Save**. This turns on "Sign in with email" in the app.
+5. **Settings** tab → **Authorized domains** → **Add domain**, and add each of these:
    - `wordgames.statstech.in`
    - your Netlify address, for example `word-games-india.netlify.app`
 

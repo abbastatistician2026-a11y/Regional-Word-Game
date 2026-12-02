@@ -14,6 +14,7 @@ export async function createFirebaseAdapter(config) {
   const {
     getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult,
     signOut, onAuthStateChanged, deleteUser,
+    signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, sendEmailVerification, updateProfile,
   } = authMod;
   const { getFirestore, doc, getDoc, setDoc, deleteDoc, onSnapshot, collection, addDoc, serverTimestamp } = fsMod;
 
@@ -61,6 +62,17 @@ export async function createFirebaseAdapter(config) {
         throw e;
       }
     },
+    /** Email and password: sign in, or create an account (a check email is sent to confirm it). */
+    async signInEmail({ email, password, create, name }) {
+      if (create) {
+        const cred = await createUserWithEmailAndPassword(auth, email, password);
+        try { if (name) await updateProfile(cred.user, { displayName: name }); } catch { /* optional */ }
+        try { await sendEmailVerification(cred.user); } catch { /* optional */ }
+      } else {
+        await signInWithEmailAndPassword(auth, email, password);
+      }
+    },
+    resetPassword: (email) => sendPasswordResetEmail(auth, email),
     signOut: () => signOut(auth),
     async load(uid) {
       const snap = await getDoc(ref(uid));

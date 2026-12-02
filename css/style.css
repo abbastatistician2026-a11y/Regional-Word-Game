@@ -1147,3 +1147,18 @@ dialog[open] { animation: calmIn .28s var(--ease); }
 @keyframes rise { to { transform: translate(-50%, -160px); opacity: 0; } }
 @keyframes wobble { 25% { transform: rotate(-8deg); } 75% { transform: rotate(8deg); } }
 @media (prefers-reduced-motion: reduce) { .lantern { animation: none; } .lantern.lit { animation: none; opacity: .15; } }
+
+/* Email sign-in and account management */
+.email-btn { width: 100%; margin-top: 8px; }
+.em-form { display: grid; gap: 10px; margin: 6px 0 4px; }
+.em-form label, label.em-form { display: grid; gap: 4px; font-size: .88rem; font-weight: 600; color: var(--muted); }
+.em-form input, #del-confirm { font: inherit; font-size: 1rem; color: var(--fg); background: var(--bg); padding: 11px 12px; border-radius: 12px; border: 2px solid var(--border); }
+.em-form input:focus, #del-confirm:focus { outline: none; border-color: var(--near); }
+.em-msg { min-height: 1.2em; margin: 0; font-size: .88rem; color: #b4553a; }
+.em-form .primary.big { width: 100%; }
+.muted-link { color: var(--muted); font-weight: 500; font-size: .88rem; }
+#dlg-manage .danger.big { width: 100%; margin-top: 12px; padding: 12px; border-radius: 12px; }
+#dlg-manage .danger.big:disabled { opacity: .4; }
+
+/* Anything marked hidden stays hidden, whatever its display style */
+[hidden] { display: none !important; }

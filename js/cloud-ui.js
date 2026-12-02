@@ -47,7 +47,8 @@ export async function initCloud({ onRemoteChange }) {
   }
   if (!config && !testAdapter) {
     // Cloud save is not set up yet (no Firebase project): show the account area as a guest.
-    $('btn-google').addEventListener('click', () => toast('Google sign-in turns on when the app is published. Your progress is safe on this phone.', 3500));
+    $('btn-google').addEventListener('click', () => toast('Sign-in turns on when the app is published. Your progress is safe on this phone.', 3500));
+    $('btn-email').addEventListener('click', () => toast('Sign-in turns on when the app is published. Your progress is safe on this phone.', 3500));
     return;
   }
   renderUser(null);
@@ -97,8 +98,16 @@ export async function initCloud({ onRemoteChange }) {
     await sync.signOut();
     toast('Signed out. Your progress stays on this phone too.');
   });
+  bindEmail();
+  $('btn-manage').addEventListener('click', () => {
+    $('del-confirm').value = '';
+    $('btn-delete-cloud').disabled = true;
+    $('dlg-manage').showModal();
+  });
+  $('del-confirm').addEventListener('input', (e) => { $('btn-delete-cloud').disabled = e.target.value.trim().toUpperCase() !== 'DELETE'; });
   $('btn-delete-cloud').addEventListener('click', async () => {
-    if (!confirm('Delete your saved progress from the cloud and sign out? Progress on this phone is kept.')) return;
+    if ($('del-confirm').value.trim().toUpperCase() !== 'DELETE') return;
+    $('dlg-manage').close();
     try {
       await sync.deleteCloud();
       toast('Your cloud data was deleted');
@@ -111,6 +120,62 @@ export async function initCloud({ onRemoteChange }) {
     if (document.visibilityState === 'hidden' && sync.user) sync.pushNow();
   });
   window.addEventListener('online', () => sync.user && sync.pushNow());
+}
+
+// ---------- Email sign-in ----------
+const EMAIL_ERRORS = {
+  'auth/invalid-credential': 'That email or password is not right.',
+  'auth/wrong-password': 'That email or password is not right.',
+  'auth/user-not-found': 'No account with this email yet. Tap "Create an account".',
+  'auth/email-already-in-use': 'This email already has an account. Sign in instead.',
+  'auth/weak-password': 'Please use at least 6 characters.',
+  'auth/invalid-email': 'Please check the email address.',
+  'auth/too-many-requests': 'Too many tries. Please wait a few minutes.',
+  'auth/network-request-failed': 'No internet connection. Please try again.',
+  'auth/operation-not-allowed': 'Email sign-in is not switched on yet.',
+};
+
+function bindEmail() {
+  let create = false;
+  const paint = () => {
+    $('em-title').textContent = create ? 'Create an account' : 'Sign in with email';
+    $('em-go').textContent = create ? 'Create account' : 'Sign in';
+    $('em-switch').textContent = create ? 'Already have an account? Sign in' : 'New here? Create an account';
+    $('em-pass').autocomplete = create ? 'new-password' : 'current-password';
+    $('em-forgot').hidden = create;
+    $('em-msg').textContent = '';
+  };
+  $('btn-email').addEventListener('click', () => { create = false; paint(); $('dlg-email').showModal(); });
+  $('em-switch').addEventListener('click', () => { create = !create; paint(); });
+  $('em-forgot').addEventListener('click', async () => {
+    const email = $('em-email').value.trim();
+    if (!email) { $('em-msg').textContent = 'Type your email first, then tap "Forgot password?".'; return; }
+    try {
+      await sync.resetPassword(email);
+      $('em-msg').textContent = 'If this email has an account, a reset link is on its way. Check your inbox.';
+    } catch (e) {
+      $('em-msg').textContent = EMAIL_ERRORS[e && e.code] || 'Could not send the email. Please try again.';
+    }
+  });
+  $('em-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const email = $('em-email').value.trim();
+    const password = $('em-pass').value;
+    if (!/^\S+@\S+\.\S+$/.test(email)) { $('em-msg').textContent = EMAIL_ERRORS['auth/invalid-email']; return; }
+    if (password.length < 6) { $('em-msg').textContent = EMAIL_ERRORS['auth/weak-password']; return; }
+    $('em-go').disabled = true;
+    try {
+      const name = (JSON.parse(localStorage.getItem('rwg:settings') || '{}').name || '').trim();
+      await sync.signInEmail({ email, password, create, name });
+      $('dlg-email').close();
+      $('em-pass').value = '';
+      toast(create ? 'Account created. We sent you an email to confirm it.' : 'Signed in', 3000);
+    } catch (err) {
+      $('em-msg').textContent = EMAIL_ERRORS[err && err.code] || 'Sign-in did not work. Please try again.';
+    } finally {
+      $('em-go').disabled = false;
+    }
+  });
 }
 
 function renderUser(u) {

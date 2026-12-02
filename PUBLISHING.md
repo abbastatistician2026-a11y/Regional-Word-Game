@@ -81,13 +81,13 @@ Everything to paste is in `play-store/listing.md`; images are in `play-store/ima
 | News app | No |
 | Data safety | See the table below |
 | Government app / Financial features / Health | No |
-| Account deletion | Yes, accounts can be created (Google sign-in). Deletion URL: `https://YOUR-DOMAIN/delete-account.html`. In-app: Settings → Delete my cloud data |
+| Account deletion | Yes, accounts can be created (Google or email sign-in). Deletion URL: `https://wordgames.statstech.in/delete-account.html`. In-app: Settings → Account → Manage account → Delete my account and cloud data |
 
 **Data safety form:**
 
 | Data type | Collected? | Shared? | Why | Optional? |
 |---|---|---|---|---|
-| Personal info → Name, Email address | Yes, only if the player signs in | No | Account management | Yes |
+| Personal info → Name, Email address | Yes, only if the player signs in (Google or email) | No | Account management | Yes |
 | Personal info → User IDs | Yes, only if signed in | No | Account management, app functionality | Yes |
 | App activity → Other actions (game progress, levels, streaks, learning statistics, Word Book) | Yes, only if signed in | No | App functionality | Yes |
 | App activity → App interactions (anonymous daily totals: minutes, levels, answers) | Yes, only if the player taps "Allow" on the first screen or turns on "Help research" | No | Analytics | Yes |
@@ -107,7 +107,7 @@ Already tested in this repository (see "Quality checks" in README.md). For the c
 - ☐ The back button returns from a game to the home screen, and from home closes the app.
 - ☐ Turning the phone off the internet: the app still opens and plays.
 - ☐ Reminders: choose "Once a day", allow notifications, then run the Reminders workflow by hand. A notification arrives, and tapping it opens the riddle.
-- ☐ Google sign-in works inside the app, and Delete my cloud data works.
+- ☐ Google and email sign-in work inside the app, and Manage account → Delete works.
 - ☐ Light, Dark and Same as device all look right, including the keyboard and dialogs.
 - ☐ Play Console **Pre-launch report** (runs automatically on test uploads): fix any crashes or accessibility warnings it lists.
 
