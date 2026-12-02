@@ -10,7 +10,7 @@ import { shouldAskFeedback, openFeedback } from './feedback.js';
 import APP from './app-config.js';
 import { setReminders, saveStateForWorker, markPlayedToday, supported as remindersSupported } from './notify.js';
 import {
-  $, store, toast, statCells, showStats, showHelp, bindResultDialog, wordRow, quickHelp, coach, esc, haptic, getDifficulty, DIFFS,
+  $, store, toast, statCells, showStats, showHelp, bindResultDialog, wordRow, quickHelp, coach, esc, haptic, getDifficulty, DIFFS, setDifficulty, repaintDifficulty, hideNextBar,
 } from './ui.js';
 import { play as sfx } from './sfx.js';
 import en from './lang/en.js';
@@ -47,7 +47,13 @@ const saveStreaks = () => store.set('rwg:streaks', streaks);
 let active = null; // current game module
 
 // Difficulty is changed from inside games (straight in storage), so keep that value when saving.
-const saveSettings = () => { settings.difficulty = getDifficulty(); store.set('rwg:settings', settings); };
+const saveSettings = () => {
+  // Some values are changed from inside games, straight in storage: keep the newest of those.
+  const disk = store.get('rwg:settings', {});
+  settings.difficulty = getDifficulty();
+  if (disk.tips) settings.tips = { ...(settings.tips || {}), ...disk.tips };
+  store.set('rwg:settings', settings);
+};
 const DIFF_NAME = { easy: 'Easy', medium: 'Medium', hard: 'Hard' };
 
 // ---------- opening card (splash) ----------
@@ -149,6 +155,7 @@ function init() {
   splashDone.then(async () => {
     route();
     if (!settings.consentAsked) await askConsent();
+    else if (settings.termsAccepted !== TERMS_VERSION) await askTerms();
     if (!lang) $('dlg-lang').showModal();
   });
   setSounds(settings.sounds !== false);
@@ -337,7 +344,11 @@ function mountGame(id) {
     recordPlay: (game, meta) => playedToday(game, meta),
     learn: learnHelpers(),
     streak: () => overallStreak(streaks, localDateKey()),
+    level: pendingLevel,
   });
+  pendingLevel = null;
+  hideNextBar();
+  repaintDifficulty();
   // Games with a guided tutorial show tips instead; the others show a tiny help card once.
   if (!settings.seen[id] && ['riddle', 'course'].includes(id)) {
     settings.seen[id] = true;
@@ -351,7 +362,58 @@ function openGame(id) {
     $('dlg-lang').showModal();
     return;
   }
-  location.hash = id;
+  if (VIEWS[id] && VIEWS[id].levelName) openLevels(id);
+  else location.hash = id;
+}
+
+// ---------- level window ----------
+let pendingLevel = null;
+let levelsFor = null;
+let levelsFrom = 1;
+
+let levelsDiff = null;
+function openLevels(id) {
+  levelsFor = id;
+  levelsDiff = getDifficulty();
+  levelsFrom = 0;
+  renderLevels();
+  $('dlg-levels').showModal();
+  const cur = $('lv-list').querySelector('.lv-row.current');
+  if (cur) cur.scrollIntoView({ block: 'center' });
+}
+
+function renderLevels() {
+  const g = VIEWS[levelsFor];
+  const diff = getDifficulty();
+  const current = g.levelOf(lang.cfg.id, diff);
+  $('lv-title').textContent = g.name;
+  document.querySelectorAll('#lv-diff [data-diff]').forEach((b) => {
+    b.classList.toggle('active', b.dataset.diff === diff);
+    b.setAttribute('aria-checked', String(b.dataset.diff === diff));
+  });
+  $('lv-continue').textContent = `▶ Continue · Level ${current}`;
+  $('lv-continue').dataset.n = current;
+  // Show the last 40 finished levels (more on request), the current one and the next 5.
+  if (!levelsFrom) levelsFrom = Math.max(1, current - 40);
+  const rows = [];
+  if (levelsFrom > 1) rows.push(`<button class="link-btn lv-earlier" id="lv-earlier">Show earlier levels</button>`);
+  for (let n = levelsFrom; n <= current + 5; n++) {
+    let name = '';
+    try { name = g.levelName(lang.cfg, lang.entries, n, diff); } catch { name = ''; }
+    const state = n < current ? 'done' : n === current ? 'current' : 'locked';
+    const icon = state === 'done' ? '✓' : state === 'current' ? '▶' : '🔒';
+    const off = state === 'locked' || (state === 'done' && g.noReplay);
+    rows.push(`<button class="lv-row ${state}" data-n="${n}"${off ? ' disabled' : ''}>
+      <span class="lv-num">${n}</span><span class="lv-name">${esc(name)}${state === 'done' && !g.noReplay ? '<small>Play again</small>' : ''}</span><span class="lv-ico">${icon}</span></button>`);
+  }
+  $('lv-list').innerHTML = rows.join('');
+}
+
+function chooseLevel(n) {
+  pendingLevel = n;
+  $('dlg-levels').close();
+  if (location.hash.slice(1) === levelsFor && active && active.id === levelsFor) mountGame(levelsFor);
+  else location.hash = levelsFor;
 }
 
 function bind() {
@@ -377,7 +439,7 @@ function bind() {
   });
   document.querySelectorAll('dialog').forEach((d) => {
     d.addEventListener('click', (e) => {
-      if (e.target.closest('[data-close]') || (e.target === d && d.id !== 'dlg-lang' && d.id !== 'dlg-consent')) d.close();
+      if (e.target.closest('[data-close]') || (e.target === d && !['dlg-lang', 'dlg-consent', 'dlg-terms'].includes(d.id))) d.close();
     });
     if (d.id === 'dlg-lang') d.addEventListener('cancel', (e) => { if (!lang) e.preventDefault(); });
   });
@@ -447,6 +509,33 @@ function bind() {
   $('remind-3').addEventListener('click', () => { $('dlg-remind').close(); chooseReminders(3); });
   $('remind-no').addEventListener('click', () => $('dlg-remind').close());
   $('btn-result-streak').addEventListener('click', openStreak);
+  $('lv-diff').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-diff]');
+    if (!b) return;
+    setDifficulty(b.dataset.diff);
+    levelsFrom = 0;
+    renderLevels();
+    if (!active) renderHome();
+  });
+  // If the difficulty was changed in the window but no level chosen, the open game follows it.
+  $('dlg-levels').addEventListener('close', () => {
+    if (active && active.levelName && levelsDiff !== getDifficulty() && pendingLevel === null) mountGame(active.id);
+  });
+  $('lv-continue').addEventListener('click', () => chooseLevel(Number($('lv-continue').dataset.n)));
+  $('lv-list').addEventListener('click', (e) => {
+    if (e.target.closest('#lv-earlier')) {
+      levelsFrom = Math.max(1, levelsFrom - 40);
+      renderLevels();
+      return;
+    }
+    const r = e.target.closest('.lv-row:not([disabled])');
+    if (r) chooseLevel(Number(r.dataset.n));
+  });
+  // Tapping "Level n" inside a game opens the level window too.
+  document.addEventListener('click', (e) => {
+    const el = e.target.closest('.view.game .infobar .level');
+    if (el && active && active.levelName) openLevels(active.id);
+  });
   $('btn-achievements').addEventListener('click', () => { closeDrawer(); openAchievements(); });
   // Signing in with Google gives the player's name, if they have not typed one.
   // Wait until the cloud copy has been downloaded, so a name saved there is never overwritten.
@@ -940,7 +1029,14 @@ function askConsent() {
     const minorNote = () => { $('consent-minor').hidden = !['u13', '13-17'].includes(age.value); };
     age.onchange = minorNote;
     minorNote();
+    const ok = $('terms-ok');
+    ok.checked = false;
+    const sync = () => { $('consent-yes').disabled = !ok.checked; $('consent-no').disabled = !ok.checked; };
+    ok.onchange = sync;
+    sync();
     const finish = (yes) => {
+      if (!ok.checked) return;
+      acceptTerms();
       readAbout('consent-fields');
       settings.research = yes;
       settings.consentAsked = localDateKey();
@@ -951,6 +1047,33 @@ function askConsent() {
     };
     $('consent-yes').onclick = () => finish(true);
     $('consent-no').onclick = () => finish(false);
+    d.oncancel = (e) => e.preventDefault();
+    d.showModal();
+  });
+}
+
+// ---------- terms of use ----------
+// Raise this when the terms change in an important way: everyone is asked to accept again.
+const TERMS_VERSION = 2;
+function acceptTerms() {
+  settings.termsAccepted = TERMS_VERSION;
+  settings.termsAcceptedOn = new Date().toISOString();
+  saveSettings();
+}
+/** Players who accepted an older version (or none) accept the current one, once. */
+function askTerms() {
+  return new Promise((resolve) => {
+    const d = $('dlg-terms');
+    const ok = $('terms-ok2');
+    ok.checked = false;
+    $('terms-yes').disabled = true;
+    ok.onchange = () => { $('terms-yes').disabled = !ok.checked; };
+    $('terms-yes').onclick = () => {
+      if (!ok.checked) return;
+      acceptTerms();
+      d.close();
+      resolve();
+    };
     d.oncancel = (e) => e.preventDefault();
     d.showModal();
   });

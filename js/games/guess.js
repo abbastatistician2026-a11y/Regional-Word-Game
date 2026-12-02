@@ -3,7 +3,7 @@ import {
   evaluate, keyStates, tierFor, pickWord, dailyEntry, dailyNumber, localDateKey, shareGrid, BADGES, CORRECT,
 } from '../engine.js';
 import {
-  progressKey as trackKey, $, store, toast, statCells, showHelp, showStats, showResult, gameUrl, esc, getDifficulty, bindDifficultyChip, haptic, tipsOnce,
+  progressKey as trackKey, tutorialSeen, markTutorial, $, store, toast, statCells, showHelp, showStats, showResult, gameUrl, esc, getDifficulty, bindDifficultyChip, haptic, tipsOnce,
 } from '../ui.js';
 import { effectiveLevel } from '../puzzles.js';
 
@@ -32,8 +32,9 @@ function loadProgress(langId, diff = getDifficulty()) {
     stats: { played: 0, won: 0, streak: 0, best: 0, dist: {} },
     ...store.get(trackKey(langId, 'guess', diff), {}),
   };
-  // The practice word is played once, whichever difficulty comes first.
-  if (!p.tutorialDone && diff !== 'medium' && store.get(trackKey(langId, 'guess', 'medium'), {}).tutorialDone) p.tutorialDone = true;
+  // The practice word is played once in the whole app, whichever language and difficulty come first.
+  if (p.tutorialDone) markTutorial('guess-practice');
+  if (tutorialSeen('guess-practice')) p.tutorialDone = true;
   return p;
 }
 
@@ -70,6 +71,13 @@ export default {
   },
   help,
   stats,
+  /** Name shown in the level window: how long the hidden word is. Past words cannot be replayed. */
+  levelName(cfg, entries, n, diff) {
+    const t = tierFor(effectiveLevel(n, diff), cfg.tiers);
+    return `${t.lengths.join(' or ')}-letter word`;
+  },
+  noReplay: true,
+  playLevel() { if (C && mode !== 'level') startLevel(); },
 };
 
 function bind() {
@@ -403,7 +411,7 @@ function finish(won) {
       st.streak++;
       st.best = Math.max(st.best, st.streak);
       st.dist[game.guesses.length] = (st.dist[game.guesses.length] || 0) + 1;
-      if (game.tutorial) progress.tutorialDone = true;
+      if (game.tutorial) { progress.tutorialDone = true; markTutorial('guess-practice'); }
       else progress.level++;
       if (st.won % WINS_PER_HINT === 0) {
         progress.hints++;

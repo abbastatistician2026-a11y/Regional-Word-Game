@@ -2,14 +2,15 @@
 import { makeWordSearch, lineCells } from '../puzzles.js';
 import { BADGES } from '../engine.js';
 import {
-  $, toast, statCells, showStats, showResult, gameUrl, levelProgress, esc, quickHelp, getDifficulty, bindDifficultyChip, haptic, tipsOnce,
+  replayProgress, finishReplay, hideNextBar, $, toast, statCells, showStats, showResult, gameUrl, levelProgress, esc, quickHelp, getDifficulty, bindDifficultyChip, haptic, tipsOnce,
 } from '../ui.js';
 import { play } from '../sfx.js';
 
 const COLORS = ['#e9c46a', '#8ecae6', '#f4a3a8', '#a7d68c', '#c9a7eb', '#f6bd7c', '#7fd8c8', '#f2a6d8', '#b5c7f5'];
 
 let C = null;
-let P = null; // progress
+let P = null;
+let REAL = null; // the player's own progress (P is a stand-in while replaying an old level) // progress
 let puzzle = null;
 let cell = 40;
 let drag = null; // { start: [r,c], end: [r,c], pointerId }
@@ -21,7 +22,8 @@ export default {
   levelOf: (langId, diff) => levelProgress(langId, 'search', diff).level,
   mount(ctx) {
     C = ctx;
-    P = levelProgress(C.cfg.id, 'search');
+    P = REAL = levelProgress(C.cfg.id, 'search');
+    if (ctx.level && ctx.level < REAL.level) P = replayProgress(REAL, ctx.level);
     if (!bound) bind();
     load();
     tipsOnce('search', [
@@ -31,7 +33,16 @@ export default {
     ]);
   },
   unmount() { C = null; },
+  /** Play level n: the current level, or replay a finished one. */
+  playLevel(n) {
+    if (!C) return;
+    P = n < REAL.level ? replayProgress(REAL, n) : REAL;
+    hideNextBar();
+    load();
+  },
   onResize: layout,
+  /** Name shown in the level window: the theme of the hidden words. */
+  levelName: (cfg, entries, n, diff) => cfg.categories[makeWordSearch(cfg, entries, n, diff).cat].en,
   help,
   stats,
 };
@@ -40,7 +51,7 @@ function load() {
   puzzle = makeWordSearch(C.cfg, C.entries, P.level, getDifficulty());
   const valid = new Set(puzzle.words.map((w) => w.word));
   P.found = P.found.filter((w) => valid.has(w));
-  $('s-level').textContent = `Level ${P.level}`;
+  $('s-level').textContent = `Level ${P.level}${P.replay ? ' · replay' : ''}`;
   $('s-cat').textContent = C.cfg.categories[puzzle.cat].en;
   renderGrid();
   renderWords();
@@ -158,7 +169,7 @@ function bind() {
   // Each difficulty has its own levels: switch to that track's progress.
   bindDifficultyChip($('s-diff'), () => {
     if (!C) return;
-    P = levelProgress(C.cfg.id, 'search');
+    P = REAL = levelProgress(C.cfg.id, 'search');
     load();
   });
   const box = $('s-grid-box');
@@ -232,6 +243,11 @@ function useHint() {
 }
 
 function complete() {
+  if (P.replay) {
+    const notes = C.recordPlay('search');
+    finishReplay({ level: P.level, words: puzzle.words.map((w) => C.learn.info(w.word)), notes, delay: 700, onBack: () => { P = REAL; load(); } });
+    return;
+  }
   const level = P.level;
   const count = puzzle.words.length;
   const words = puzzle.words.map((w) => w.word);

@@ -2,7 +2,7 @@
 import { makeConnect } from '../puzzles.js';
 import { BADGES, shuffle } from '../engine.js';
 import {
-  $, toast, statCells, showStats, showResult, showList, gameUrl, levelProgress, esc, wordRow, quickHelp, getDifficulty,
+  replayProgress, finishReplay, hideNextBar, $, toast, statCells, showStats, showResult, showList, gameUrl, levelProgress, esc, wordRow, quickHelp, getDifficulty,
   bindDifficultyChip, haptic, tipsOnce,
 } from '../ui.js';
 import { play } from '../sfx.js';
@@ -11,6 +11,7 @@ const BONUS_PER_HINT = 3;
 
 let C = null;
 let P = null;
+let REAL = null; // the player's own progress (P is a stand-in while replaying an old level)
 let puzzle = null;
 let wheel = []; // display order
 let path = []; // indexes into wheel
@@ -25,7 +26,8 @@ export default {
   levelOf: (langId, diff) => levelProgress(langId, 'connect', diff).level,
   mount(ctx) {
     C = ctx;
-    P = levelProgress(C.cfg.id, 'connect');
+    P = REAL = levelProgress(C.cfg.id, 'connect');
+    if (ctx.level && ctx.level < REAL.level) P = replayProgress(REAL, ctx.level);
     P.bonusTotal = P.bonusTotal || 0;
     if (!bound) bind();
     load();
@@ -36,7 +38,19 @@ export default {
     ]);
   },
   unmount() { C = null; },
+  /** Play level n: the current level, or replay a finished one. */
+  playLevel(n) {
+    if (!C) return;
+    P = n < REAL.level ? replayProgress(REAL, n) : REAL;
+    hideNextBar();
+    load();
+  },
   onResize: layout,
+  /** Name shown in the level window: the theme, or "Mixed words". */
+  levelName(cfg, entries, n, diff) {
+    const p = makeConnect(cfg, entries, n, diff);
+    return `${p.themed ? cfg.categories[p.cat].en : 'Mixed words'} · ${p.words.length} words`;
+  },
   help,
   stats,
 };
@@ -47,7 +61,7 @@ function load() {
   P.found = P.found.filter((w) => valid.has(w));
   wheel = [...puzzle.wheel];
   path = [];
-  $('c-level').textContent = `Level ${P.level}`;
+  $('c-level').textContent = `Level ${P.level}${P.replay ? ' · replay' : ''}`;
   $('c-cat').textContent = puzzle.themed ? C.cfg.categories[puzzle.cat].en : `Find ${puzzle.words.length} words`;
   $('c-cross').dir = C.cfg.dir;
   $('c-cross').style.fontFamily = C.cfg.font;
@@ -183,7 +197,7 @@ function bind() {
   // Each difficulty has its own levels: switch to that track's progress.
   bindDifficultyChip($('c-diff'), () => {
     if (!C) return;
-    P = levelProgress(C.cfg.id, 'connect');
+    P = REAL = levelProgress(C.cfg.id, 'connect');
     load();
   });
   const w = $('c-wheel');
@@ -310,6 +324,11 @@ function useHint() {
 }
 
 function complete() {
+  if (P.replay) {
+    const notes = C.recordPlay('connect');
+    finishReplay({ level: P.level, words: puzzle.words.map((w) => C.learn.info(w.word)), notes, delay: 900, onBack: () => { P = REAL; load(); } });
+    return;
+  }
   const level = P.level;
   const words = puzzle.words.map((w) => w.word);
   P.completed++;

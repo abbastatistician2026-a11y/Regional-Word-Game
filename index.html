@@ -299,10 +299,18 @@
       <label>Gender<select data-about="gender"><option value="">Prefer not to say</option><option value="f">Female</option><option value="m">Male</option><option value="o">Other</option></select></label>
       <label>Country<select data-about="country"><option value="">Prefer not to say</option></select></label>
     </div>
-    <p class="muted small center" id="consent-minor" hidden>Under 18? Please ask a parent before tapping Allow.</p>
-    <button class="primary big" id="consent-yes">Allow &amp; continue</button>
-    <button class="link-btn" id="consent-no">Not now</button>
-    <p class="muted small center">Change any time in Settings. <a href="privacy.html">Privacy</a></p>
+    <p class="muted small center" id="consent-minor" hidden>Under 18? Please ask a parent before you continue.</p>
+    <label class="terms-check"><input type="checkbox" id="terms-ok"><span>I agree to the <a href="terms.html" target="_blank" rel="noopener">Terms of Use</a> and <a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a></span></label>
+    <button class="primary big" id="consent-yes" disabled>Allow &amp; continue</button>
+    <button class="link-btn" id="consent-no" disabled>Continue without sharing statistics</button>
+    <p class="muted small center">You can change the statistics choice any time in Settings.</p>
+  </dialog>
+
+  <dialog id="dlg-terms">
+    <h2>We've updated our terms</h2>
+    <p class="consent-text">Please read and accept the new Terms of Use to keep playing. Your progress is safe.</p>
+    <label class="terms-check"><input type="checkbox" id="terms-ok2"><span>I agree to the <a href="terms.html" target="_blank" rel="noopener">Terms of Use</a> and <a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a></span></label>
+    <button class="primary big" id="terms-yes" disabled>Continue</button>
   </dialog>
 
   <dialog id="dlg-lang">
@@ -340,6 +348,18 @@
     <button class="primary big" id="btn-next">Next level ▶</button>
     <button class="link-btn" id="btn-result-streak">🔥 Share my streak card</button>
     <p class="muted countdown" id="result-countdown" hidden></p>
+  </dialog>
+
+  <dialog id="dlg-levels">
+    <button class="close" data-close aria-label="Close">✕</button>
+    <h2 id="lv-title">Levels</h2>
+    <div class="segmented" id="lv-diff" role="radiogroup" aria-label="Difficulty">
+      <button role="radio" data-diff="easy">Easy</button>
+      <button role="radio" data-diff="medium">Medium</button>
+      <button role="radio" data-diff="hard">Hard</button>
+    </div>
+    <button class="primary big lv-continue" id="lv-continue"></button>
+    <div class="lv-list" id="lv-list"></div>
   </dialog>
 
   <dialog id="dlg-achv">

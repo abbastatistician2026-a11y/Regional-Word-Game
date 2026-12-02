@@ -1062,3 +1062,32 @@ dialog[open] { animation: calmIn .28s var(--ease); }
 /* Safety net: if the app's code ever fails to start, the opening card still fades away. */
 #splash { animation: splash-failsafe .5s ease 6s forwards; }
 @keyframes splash-failsafe { to { opacity: 0; visibility: hidden; pointer-events: none; } }
+
+/* "Next level" button shown when a win card was closed without pressing Next */
+.next-bar { position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 30; padding: 12px 26px; border-radius: 999px; box-shadow: 0 8px 24px rgba(18, 48, 92, .25); animation: calmIn .3s var(--ease); }
+.next-bar[hidden] { display: none; }
+
+/* Level window */
+#dlg-levels { max-height: 86vh; }
+#lv-diff { margin: 4px 0 12px; }
+.lv-continue { width: 100%; margin-bottom: 12px; }
+.lv-list { display: grid; gap: 6px; max-height: 52vh; overflow-y: auto; padding: 2px; overscroll-behavior: contain; }
+.lv-row { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; border: none; border-radius: 14px; padding: 10px 12px; background: var(--bg-2); color: var(--fg); font: inherit; }
+.lv-row.current { background: var(--surface); box-shadow: inset 0 0 0 2px rgba(61, 115, 191, .45), var(--soft-shadow); }
+.lv-row.locked { opacity: .5; }
+.lv-row.done:disabled { opacity: .75; }
+.lv-num { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: .9rem; background: rgba(61, 115, 191, .12); color: var(--accent-text); flex: none; }
+.lv-row.current .lv-num { background: #3d73bf; color: #fff; }
+.lv-name { flex: 1; display: grid; font-weight: 500; }
+.lv-name small { color: var(--muted); font-size: .75rem; font-weight: 400; }
+.lv-ico { color: var(--muted); font-size: .95rem; }
+.lv-row.done .lv-ico { color: var(--correct); font-weight: 700; }
+.view.game .infobar .level { cursor: pointer; text-decoration: underline dotted rgba(61, 115, 191, .5); text-underline-offset: 4px; }
+.lv-row.locked .lv-ico { filter: grayscale(1); opacity: .6; }
+
+/* Terms acceptance */
+.terms-check { display: flex; gap: 10px; align-items: flex-start; margin: 6px 2px 12px; font-size: .92rem; line-height: 1.4; cursor: pointer; }
+.terms-check input { width: 20px; height: 20px; margin-top: 1px; flex: none; accent-color: #3d73bf; }
+.terms-check a { color: var(--link); }
+#dlg-consent .primary.big:disabled, #dlg-terms .primary.big:disabled { opacity: .45; }
+#dlg-terms .primary.big { width: 100%; }

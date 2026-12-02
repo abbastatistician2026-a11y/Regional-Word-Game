@@ -1,14 +1,15 @@
 // Game: Memory Match. Flip two cards to pair a word with its picture (or meaning on Hard).
-import { makeMemory } from '../puzzles.js';
+import { makeMemory, memorySettings } from '../puzzles.js';
 import { BADGES } from '../engine.js';
 import {
-  $, toast, statCells, showStats, showResult, gameUrl, levelProgress, esc, quickHelp, getDifficulty,
+  replayProgress, finishReplay, hideNextBar, $, toast, statCells, showStats, showResult, gameUrl, levelProgress, esc, quickHelp, getDifficulty,
   bindDifficultyChip, haptic, tipsOnce,
 } from '../ui.js';
 import { play } from '../sfx.js';
 
 let C = null;
 let P = null;
+let REAL = null; // the player's own progress (P is a stand-in while replaying an old level)
 let puzzle = null;
 let open = []; // card ids face up and not yet matched
 let matched = new Set();
@@ -22,7 +23,8 @@ export default {
   levelOf: (langId, diff) => levelProgress(langId, 'memory', diff).level,
   mount(ctx) {
     C = ctx;
-    P = levelProgress(C.cfg.id, 'memory');
+    P = REAL = levelProgress(C.cfg.id, 'memory');
+    if (ctx.level && ctx.level < REAL.level) P = replayProgress(REAL, ctx.level);
     if (!bound) bind();
     load();
     tipsOnce('memory', [
@@ -31,8 +33,17 @@ export default {
     ]);
   },
   unmount() { C = null; },
+  /** Play level n: the current level, or replay a finished one. */
+  playLevel(n) {
+    if (!C) return;
+    P = n < REAL.level ? replayProgress(REAL, n) : REAL;
+    hideNextBar();
+    load();
+  },
   help: () => quickHelp('Memory Match', [['🃏', 'Tap two cards'], ['🔗', 'Match word ↔ picture'], ['⭐', 'Fewer moves, more stars']]),
   stats,
+  /** Name shown in the level window. */
+  levelName: (cfg, entries, n, diff) => `${memorySettings(n, diff).pairs} pairs`,
 };
 
 function bind() {
@@ -40,7 +51,7 @@ function bind() {
   // Each difficulty has its own levels: switch to that track's progress.
   bindDifficultyChip($('m-diff'), () => {
     if (!C) return;
-    P = levelProgress(C.cfg.id, 'memory');
+    P = REAL = levelProgress(C.cfg.id, 'memory');
     load();
   });
   $('m-grid').addEventListener('click', (e) => {
@@ -55,7 +66,7 @@ function load() {
   matched = new Set();
   moves = 0;
   busy = false;
-  $('m-level').textContent = `Level ${P.level}`;
+  $('m-level').textContent = `Level ${P.level}${P.replay ? ' · replay' : ''}`;
   $('m-moves').textContent = 'Moves 0';
   const cols = puzzle.cards.length <= 8 ? 2 : puzzle.cards.length <= 12 ? 3 : 4;
   const grid = $('m-grid');
@@ -101,6 +112,11 @@ function flip(id) {
 }
 
 function complete() {
+  if (P.replay) {
+    const notes = C.recordPlay('memory');
+    finishReplay({ level: P.level, words: puzzle.pairs.map((x) => C.learn.info(x.word)), notes, delay: 700, onBack: () => { P = REAL; load(); } });
+    return;
+  }
   const level = P.level;
   const pairs = puzzle.pairs.length;
   const stars = moves <= pairs + 2 ? 3 : moves <= Math.ceil(pairs * 1.7) ? 2 : 1;

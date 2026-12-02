@@ -76,6 +76,7 @@ let current = null;
  * opts: { title, answer, answerDir, answerFont, gloss, notes[], stats[[v,l]], shareText(), nextLabel, onNext, countdown }
  */
 export function showResult(opts) {
+  hideNextBar();
   current = opts;
   $('result-title').textContent = opts.title;
   const ans = $('result-answer');
@@ -110,13 +111,43 @@ export function showResult(opts) {
   $('dlg-result').showModal();
 }
 
+// If the win card is closed without pressing Next, a quiet "Next level" button stays at the
+// bottom of the game, so the player is never stuck on a finished puzzle.
+let nextBar = null;
+export function hideNextBar() { if (nextBar) nextBar.hidden = true; }
+function showNextBar(opts) {
+  if (!nextBar) {
+    nextBar = document.createElement('button');
+    nextBar.className = 'primary next-bar';
+    nextBar.id = 'next-bar';
+    nextBar.addEventListener('click', () => {
+      const o = nextBar.opts;
+      hideNextBar();
+      if (o && o.onNext) o.onNext();
+    });
+    document.body.appendChild(nextBar);
+  }
+  nextBar.opts = opts;
+  nextBar.textContent = opts.nextLabel || 'Next level ▶';
+  nextBar.hidden = false;
+}
+
 export function bindResultDialog() {
-  $('dlg-result').addEventListener('close', () => clearInterval(countdownTimer));
+  let pressedNext = false;
+  $('dlg-result').addEventListener('close', () => {
+    clearInterval(countdownTimer);
+    if (!pressedNext && current && current.onNext) showNextBar(current);
+    pressedNext = false;
+  });
+  $('dlg-result').addEventListener('cancel', () => { pressedNext = false; });
+  window.addEventListener('hashchange', hideNextBar);
   $('btn-share').addEventListener('click', () => current && share(current.shareText()));
   $('btn-whatsapp').addEventListener('click', () => {
     if (current) window.open(`https://wa.me/?text=${encodeURIComponent(current.shareText())}`, '_blank', 'noopener');
   });
   $('btn-next').addEventListener('click', () => {
+    pressedNext = true;
+    hideNextBar();
     $('dlg-result').close();
     if (current && current.onNext) current.onNext();
   });
@@ -174,6 +205,29 @@ export function levelProgress(langId, game, diff = getDifficulty()) {
   return p;
 }
 
+/**
+ * A stand-in progress object for replaying an earlier level: the real level never moves back,
+ * and hints spent during the replay still count.
+ */
+export function replayProgress(real, level) {
+  const t = { ...real, level, found: [], revealed: [], bonus: [], replay: true };
+  t.save = () => { real.hints = t.hints; real.save(); };
+  return t;
+}
+
+/** Win card for a replayed level: back to the player's own level. */
+export function finishReplay({ level, words, notes = [], onBack, delay = 700 }) {
+  setTimeout(() => showResult({
+    title: `Level ${level} done again!`,
+    notes,
+    words,
+    stats: [],
+    shareText: () => `Word Games India · I replayed level ${level}`,
+    nextLabel: 'Back to my level ▶',
+    onNext: onBack,
+  }), delay);
+}
+
 // ---------------- Difficulty ----------------
 export const DIFFS = ['easy', 'medium', 'hard'];
 const DIFF_LABEL = { easy: '🌱 Easy', medium: '⚖️ Medium', hard: '🔥 Hard' };
@@ -184,14 +238,25 @@ export function getDifficulty() {
 }
 
 /** A chip in a game's top bar: shows the difficulty, tap to switch, calls onChange(newDiff). */
+const chipPainters = [];
+/** Redraw every difficulty chip (after the difficulty was changed somewhere else). */
+export function repaintDifficulty() { chipPainters.forEach((f) => f()); }
+export function setDifficulty(d) {
+  if (!DIFFS.includes(d)) return;
+  store.set('rwg:settings', { ...store.get('rwg:settings', {}), difficulty: d });
+  repaintDifficulty();
+}
+
 export function bindDifficultyChip(el, onChange) {
   const paint = () => { el.textContent = DIFF_LABEL[getDifficulty()]; };
+  chipPainters.push(paint);
   paint();
   el.addEventListener('click', () => {
     const s = store.get('rwg:settings', {});
     const next = DIFFS[(DIFFS.indexOf(getDifficulty()) + 1) % DIFFS.length];
     store.set('rwg:settings', { ...s, difficulty: next });
     paint();
+    hideNextBar();
     toast(`${DIFF_LABEL[next]} levels`, 1200);
     onChange(next);
   });
@@ -251,10 +316,21 @@ export function coach(steps) {
 }
 
 /** Show a game's first-time tips once. */
+// Tutorials are shown once per game, whatever the language. They are kept under their own
+// key so that saving other settings can never bring them back.
+const TUT_KEY = 'rwg:tutorials';
+export function tutorialSeen(id) {
+  const t = store.get(TUT_KEY, null);
+  if (t) return !!t[id];
+  return !!(store.get('rwg:settings', {}).tips || {})[id]; // older saves
+}
+export function markTutorial(id) {
+  const legacy = store.get('rwg:settings', {}).tips || {};
+  store.set(TUT_KEY, { ...legacy, ...store.get(TUT_KEY, {}), [id]: true });
+}
+
 export function tipsOnce(id, steps) {
-  const s = store.get('rwg:settings', {});
-  const seen = s.tips || {};
-  if (seen[id]) return Promise.resolve();
-  store.set('rwg:settings', { ...s, tips: { ...seen, [id]: true } });
+  if (tutorialSeen(id)) return Promise.resolve();
+  markTutorial(id);
   return new Promise((r) => setTimeout(() => coach(steps).then(r), 450));
 }
