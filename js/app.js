@@ -124,6 +124,18 @@ function openWordBook() {
   $('dlg-words').showModal();
 }
 
+// Safety net: an unexpected error shows a calm message instead of a frozen screen.
+let lastErrorToast = 0;
+window.addEventListener('error', (e) => {
+  if (!(e.error instanceof Error)) return; // a file or image that did not load: ignore
+  console.error(e.error);
+  if (Date.now() - lastErrorToast > 30000) {
+    lastErrorToast = Date.now();
+    toast('Something went wrong. Your progress is safe. If it happens again, go back and reopen the game.', 4000);
+  }
+});
+window.addEventListener('unhandledrejection', (e) => console.warn('Unhandled:', e.reason));
+
 function init() {
   const urlLang = new URLSearchParams(location.search).get('lang');
   if (urlLang && LANGS[urlLang]) settings.lang = urlLang;
@@ -290,7 +302,7 @@ function showView(name) {
 }
 
 function showHome() {
-  if (active) active.unmount();
+  try { if (active) active.unmount(); } catch (e) { console.error(e); }
   active = null;
   setPlaying(false);
   showView('home');
@@ -314,21 +326,32 @@ function renderHome() {
 }
 
 function mountGame(id) {
-  if (active) active.unmount();
+  try { if (active) active.unmount(); } catch (e) { console.error(e); }
   active = VIEWS[id];
   showView(id);
   $('title').textContent = active.name;
   setHeader(false);
   closeDrawer();
   setPlaying(!active.notPlay);
-  active.mount({
-    ...lang,
-    settings,
-    recordPlay: (game, meta) => playedToday(game, meta),
-    learn: learnHelpers(),
-    streak: () => overallStreak(streaks, localDateKey()),
-    level: pendingLevel,
-  });
+  try {
+    active.mount({
+      ...lang,
+      settings,
+      recordPlay: (game, meta) => playedToday(game, meta),
+      learn: learnHelpers(),
+      streak: () => overallStreak(streaks, localDateKey()),
+      level: pendingLevel,
+    });
+  } catch (e) {
+    // Never leave a broken screen: go back home and say so calmly.
+    console.error(e);
+    pendingLevel = null;
+    active = null;
+    history.replaceState(null, '', location.pathname + location.search);
+    showHome();
+    toast('Sorry, that did not open. Please try again. Your progress is safe.', 3500);
+    return;
+  }
   pendingLevel = null;
   hideNextBar();
   repaintDifficulty();
@@ -811,7 +834,8 @@ function setHeader(home) {
   $('btn-streak-chip').hidden = !home;
   $('btn-back').hidden = home;
   $('btn-help').hidden = home;
-  $('btn-stats').hidden = home || (active && active.notPlay && active.id !== 'insights');
+  // The chart button only shows where a screen has its own statistics (not a copy of its help).
+  $('btn-stats').hidden = home || !active || !active.stats || active.stats === active.help;
   if (home) $('btn-daily').hidden = true;
 }
 

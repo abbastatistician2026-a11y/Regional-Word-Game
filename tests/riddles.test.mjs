@@ -25,7 +25,8 @@ test('a valid riddle every day for a year, in every language', () => {
       assert.ok(texts.every((t) => t && t.length), 'no empty options');
       assert.deepEqual(makeRiddle(cfg, entries, day(d)), r, 'same day, same riddle');
     }
-    assert.ok(kinds.size >= 2, `${cfg.id} uses several riddle types`);
+    if (cfg.id === 'en') assert.ok(kinds.size >= 2, 'English mixes riddle types');
+    else assert.deepEqual([...kinds], ['clue'], `${cfg.id}: only thinking riddles (no "missing piece")`);
     assert.ok(kinds.has('clue'), `${cfg.id} has clue riddles`);
   }
 });
@@ -54,5 +55,21 @@ test('clue riddles have exactly one word that fits the clue', () => {
       assert.equal(fits.length, 1, `${cfg.id} ${day(d)}: ${meanings}`);
     }
     assert.ok(clues > 150, `${cfg.id}: most days are clue riddles (${clues})`);
+  }
+});
+
+test('clue riddles offer look-alike answers from the same group', () => {
+  for (const cfg of [en, hi, kn, ta, ur]) {
+    const entries = buildWordList(cfg, createScript(cfg.script));
+    let same = 0;
+    let total = 0;
+    for (let d = 0; d < 90; d++) {
+      const r = makeRiddle(cfg, entries, day(d));
+      if (r.kind !== 'clue') continue;
+      total++;
+      const cats = r.options.map((o) => entries.find((e) => e.word === o.text).cat);
+      if (cats.every((c) => c === cats[0])) same++;
+    }
+    assert.ok(same / total >= 0.9, `${cfg.id}: only ${same} of ${total} riddles use one group`);
   }
 });

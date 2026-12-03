@@ -76,7 +76,7 @@ function buildRiddle(cfg, entries, dateKey, avoid) {
   const n = riddleNumber(dateKey);
   const schedule = english
     ? ['clue', 'classic', 'clue', 'unscramble', 'clue', 'classic', 'clue']
-    : ['clue', 'clue', 'missing', 'clue', 'clue', 'missing', 'clue'];
+    : ['clue', 'clue', 'clue', 'clue', 'clue', 'clue', 'clue']; // "missing piece" was too easy for native readers
   const kind = schedule[((n % 7) + 7) % 7];
   // Prefer answers not used recently.
   const pick = (arr) => {
