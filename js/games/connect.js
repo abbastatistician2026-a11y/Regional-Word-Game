@@ -98,9 +98,9 @@ function cellMap() {
 }
 
 function renderCross(flashWord) {
-  const { rows, cols, kind } = puzzle.layout;
+  const { rows, cols } = puzzle.layout;
   const box = $('c-cross');
-  box.className = kind === 'rows' ? 'rows' : '';
+  box.className = '';
   box.style.gridTemplateColumns = `repeat(${cols}, var(--xcell))`;
   box.style.gridTemplateRows = `repeat(${rows}, var(--xcell))`;
   const m = cellMap();

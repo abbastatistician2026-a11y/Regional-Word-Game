@@ -732,7 +732,6 @@ body.dark { --chart-1: #5b93dc; --chart-2: #3b5274; --chart-line: #cfe0f7; --cha
 .in-panel { background: var(--surface); border-radius: 22px; padding: 16px; box-shadow: var(--card-shadow); }
 .in-panel h3 { margin: 0 0 6px; font-size: 1rem; text-transform: none; letter-spacing: 0; }
 .in-stage { display: flex; flex-direction: column; gap: 2px; }
-.in-stage-name { align-self: flex-start; font-weight: 800; color: #fff; background: var(--brand-grad); padding: 4px 12px; border-radius: 999px; font-size: .9rem; }
 .in-big { font-size: 1.25rem; margin: 10px 0 2px; }
 .in-big b { font-size: 2rem; color: var(--accent-text); }
 .in-bar { height: 10px; border-radius: 999px; background: var(--bg-2); overflow: hidden; margin: 10px 0 4px; }
@@ -750,9 +749,6 @@ body.dark { --chart-1: #5b93dc; --chart-2: #3b5274; --chart-line: #cfe0f7; --cha
 .small-chips .chip-btn { padding: 5px 12px; font-size: .82rem; }
 .sim-row { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; align-items: center; margin: 8px 0; font-size: .92rem; }
 .sim-row input { grid-column: 1 / 3; width: 100%; accent-color: #1e4f91; }
-.legend-note { color: var(--muted); display: flex; align-items: center; gap: 6px; }
-.lg-line { width: 18px; height: 3px; background: var(--chart-line); border-radius: 2px; display: inline-block; }
-.lg-band { width: 18px; height: 10px; background: var(--chart-band); border-radius: 3px; display: inline-block; margin-left: 8px; }
 .in-foot { margin: 4px 8px 0; }
 
 /* ---------- Home: course & progress cards ---------- */
