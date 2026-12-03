@@ -191,7 +191,8 @@ function choose(btn, s) {
   if (!ok) btn.classList.add('wrong');
   else btn.classList.add('pop');
   if (s.type === 'read' && ok) C.learn.add([s.word]);
-  setTimeout(next, ok ? 650 : 1300);
+  const mine = run;
+  setTimeout(() => { if (run === mine) next(); }, ok ? 650 : 1300);
 }
 
 function matchClick(e, s) {
@@ -213,7 +214,7 @@ function matchClick(e, s) {
       r.classList.add('gone');
       run.matched.add(run.matchSel);
       run.matchSel = null;
-      if (run.matched.size === s.pairs.length) setTimeout(next, 500);
+      if (run.matched.size === s.pairs.length) { const mine = run; setTimeout(() => { if (run === mine) next(); }, 500); }
     } else {
       r.classList.add('shake');
       setTimeout(() => r.classList.remove('shake'), 400);
@@ -222,6 +223,7 @@ function matchClick(e, s) {
 }
 
 function next() {
+  if (!run || !C) return; // the lesson was closed while waiting
   run.i++;
   renderStep();
 }

@@ -82,7 +82,7 @@ npm test
 node tools/check-words.mjs
 ```
 
-- **Unit tests:** 63 tests covering scripts, scoring, puzzle generators, a year of riddles in every language, every Script Course lesson, the statistics models and their wording, streaks, cloud sync and pronunciation.
+- **Unit tests:** 68 tests covering scripts, scoring, puzzle generators, a year of riddles in every language, every Script Course lesson, the statistics models and their wording, streaks, cloud sync and pronunciation.
 - **Level variety:** a test confirms 500 different Word Search levels in every language, at least 300 different Word Connect puzzles in levels 1–500, and no repeated words.
 - **Browser tests** (Playwright, run during development): every game in every language played to the end; themes; reminders; offline start; cloud sync across three phones.
 - **Lighthouse** (Google's audit) on the last check: Accessibility 100, Best Practices 100, SEO 100 on every page, and Performance 90+ (GitHub Pages compression and caching improve it further).
@@ -103,7 +103,7 @@ All puzzles are generated from the word lists, so a new language works in every 
 
 - **Daily streak**: days in a row on which the player finished at least one puzzle in any game and any language. It is shown on the home screen.
 - **Game streaks**: the same, counted separately for each game.
-- **Streak shields** 🛡️ (stored as `freezes` in the code): if a day is missed, a shield is used automatically and the daily streak survives. Players earn one for every 7 days in a row and can hold up to 2. Shields only protect the daily streak, not the game streaks. They are free and can't be bought.
+- **Streak shields** 🛡️ (stored as `freezes` in the code): if a day is missed, a shield is used automatically and the daily streak survives. Players earn the first on day 20 of a streak, then one more every 30 days (days 50, 80…), and can hold up to 2. The streak window and card show the daily streak and the best game streak only. They are free and can't be bought.
 - **Streak badges** 🏆 at 3, 7, 14, 30, 50, 100, 200 and 365 days.
 - **Achievement card**: a 1080×1350 image showing the player's name, streak, best streak, shields, game streaks and levels, and badges. It can be shared directly through the phone's share sheet (WhatsApp, Instagram and so on) or downloaded. The name is stored only on the phone, and the image is drawn on the phone.
 

@@ -104,7 +104,7 @@ function flip(id) {
   } else {
     busy = true;
     setTimeout(() => {
-      open.forEach((i) => { const c = cardEl(i); c.classList.remove('up'); c.setAttribute('aria-label', 'Hidden card'); });
+      open.forEach((i) => { const c = cardEl(i); if (c) { c.classList.remove('up'); c.setAttribute('aria-label', 'Hidden card'); } });
       open = [];
       busy = false;
     }, 850);

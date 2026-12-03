@@ -3,7 +3,7 @@
 // Caching is network-first: when online, players always get the newest files (no version bump
 // needed after an update); when offline, the saved copy is used. VERSION only needs changing
 // if the list of files below changes.
-const VERSION = 'wgi-v21';
+const VERSION = 'wgi-v22';
 const STATE_CACHE = 'rwg-state';
 const STATE_URL = './__rwg_state';
 const NETWORK_TIMEOUT = 3500;

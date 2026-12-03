@@ -131,8 +131,9 @@ function wordDone(w) {
   $('l-say').hidden = false;
   speak(w.word, C.cfg);
   C.learn.add([w.word], true);
+  const same = puzzle;
   setTimeout(() => {
-    if (!C) return;
+    if (!C || puzzle !== same) return; // the level changed while waiting
     if (wi + 1 < puzzle.words.length) {
       wi++;
       showWord();

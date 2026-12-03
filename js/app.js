@@ -293,6 +293,8 @@ function loadLanguage(id) {
 
 function route() {
   const id = location.hash.slice(1);
+  // English has no Script Course (its card is hidden); a direct link goes home instead.
+  if (id === 'course' && lang && !courseDays(lang.cfg.id)) { showHome(); return; }
   if (VIEWS[id] && lang) mountGame(id);
   else showHome();
 }
