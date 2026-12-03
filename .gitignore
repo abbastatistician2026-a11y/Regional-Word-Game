@@ -1,2 +1,7 @@
 node_modules/
 .DS_Store
+
+# Downloaded player data and secret keys: never commit
+exports/
+*service-account*.json
+*-firebase-adminsdk-*.json
