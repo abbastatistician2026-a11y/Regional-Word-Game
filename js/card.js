@@ -22,7 +22,7 @@ function fitText(ctx, text, maxWidth, size, weight = 800) {
 }
 
 /**
- * data: { name, current, best, freezes, games: [{ name, streak, level }], badges: [n], language, date, site }
+ * data: { name, title, current, best, freezes, topGame: { name, current } | null, badges: [n], language, date, site }
  */
 export function drawCard(canvas, data) {
   canvas.width = W;
@@ -101,28 +101,21 @@ export function drawCard(canvas, data) {
   const freezes = data.freezes ? '🛡️'.repeat(data.freezes) : '0';
   ctx.fillText(`Best: ${data.best} days   ·   Shields: ${freezes}`, W / 2, 905);
 
-  // Game panel
+  // Best game streak, in one calm panel
   const px = 80;
-  const py = 950;
+  const py = 960;
   const pw = W - 160;
-  const ph = 230;
+  const ph = 190;
   ctx.fillStyle = 'rgba(255,255,255,0.12)';
   rr(ctx, px, py, pw, ph, 28);
   ctx.fill();
-  const colW = pw / data.games.length;
-  data.games.forEach((g, k) => {
-    const cx = px + colW * k + colW / 2;
-    ctx.fillStyle = 'rgba(255,255,255,0.75)';
-    const label = g.short || g.name;
-    fitText(ctx, label, colW - 16, 30, 600);
-    ctx.fillText(label, cx, py + 60);
-    ctx.fillStyle = '#ffffff';
-    ctx.font = `800 52px ${FONT}`;
-    ctx.fillText(`🔥 ${g.streak}`, cx, py + 130);
-    ctx.fillStyle = '#cfe2ff';
-    ctx.font = `700 32px ${FONT}`;
-    ctx.fillText(g.sub, cx, py + 185);
-  });
+  ctx.fillStyle = 'rgba(255,255,255,0.75)';
+  ctx.font = `600 32px ${FONT}`;
+  ctx.fillText('Best game streak', W / 2, py + 62);
+  ctx.fillStyle = '#ffffff';
+  const top = data.topGame ? `${data.topGame.name}  ·  🔥 ${data.topGame.current}` : 'Play any game today';
+  fitText(ctx, top, pw - 60, 54, 800);
+  ctx.fillText(top, W / 2, py + 140);
 
   // Badges
   ctx.font = `600 32px ${FONT}`;

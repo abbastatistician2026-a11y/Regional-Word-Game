@@ -1,7 +1,7 @@
 // App shell: home screen, language choice, settings and switching between games.
 import { createScript, buildWordList, localDateKey } from './engine.js';
 import {
-  normalizeStreaks, reconcile, recordPlay, overallStreak, gameStreak, recentDays,
+  normalizeStreaks, reconcile, recordPlay, overallStreak, recentDays, bestGameStreak,
 } from './streaks.js';
 import { drawCard, canvasToBlob } from './card.js';
 import { initCloud } from './cloud-ui.js';
@@ -641,11 +641,10 @@ function openStreak() {
     const icon = d.state === 'played' ? '🔥' : d.state === 'frozen' ? '🛡️' : '·';
     return `<div class="wday${d.today ? ' today' : ''}${d.state ? ` ${d.state}` : ''}"><span>${wd}</span><b>${icon}</b></div>`;
   }).join('');
-  $('st-games').innerHTML = Object.values(GAMES).map((g) => {
-    const cur = gameStreak(streaks, g.id, today);
-    const best = (streaks.games[g.id] && streaks.games[g.id].best) || 0;
-    return `<div class="game-streak"><span>${g.name}</span><b>🔥 ${cur}</b><small>best ${best}</small></div>`;
-  }).join('');
+  const top = bestGameStreak(streaks, today);
+  $('st-games').innerHTML = top
+    ? `<div class="top-game"><span>Best game streak</span><b>${esc(VIEWS[top.game] ? VIEWS[top.game].name : top.game)} · 🔥 ${top.current}</b><small>Longest ever in this game: ${top.best} days</small></div>`
+    : '<p class="muted small center">Finish a puzzle today to start a game streak.</p>';
   const { title } = achievementState();
   $('st-who').textContent = settings.name ? `The card shows: ${settings.name} · ${title.en}` : 'Add your name in the menu (tap your profile) to show it on the card.';
   renderCard();
@@ -663,12 +662,10 @@ function cardData() {
     current: overallStreak(streaks, today),
     best: streaks.overall.best,
     freezes: streaks.freezes,
-    games: Object.values(GAMES).map((g) => ({
-      name: g.name,
-      short: { riddle: 'Riddle', memory: 'Memory', guess: 'Guess', search: 'Search', connect: 'Connect', lantern: 'Lantern' }[g.id],
-      streak: gameStreak(streaks, g.id, today),
-      sub: g.cardLabel ? 'Daily' : `Level ${lang ? g.levelOf(lang.cfg.id) : 1}`,
-    })),
+    topGame: (() => {
+      const top = bestGameStreak(streaks, today);
+      return top ? { name: VIEWS[top.game] ? VIEWS[top.game].name : top.game, current: top.current } : null;
+    })(),
     badges: streaks.badges,
     language: lang ? lang.cfg.name : '',
     date: new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }),

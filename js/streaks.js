@@ -2,12 +2,16 @@
 //
 // - Overall streak: days in a row on which the player finished at least one puzzle in any game.
 // - Game streaks: the same, but for each game separately.
-// - Streak freezes protect the overall streak: each missed day uses one freeze automatically.
-//   One freeze is earned for every 7 days in a row, and at most 2 can be held.
+// - Streak shields (stored as "freezes") protect the daily streak: each missed day uses one
+//   automatically. The first is earned on day 20 of a streak, then one more every 30 days
+//   (days 50, 80, 110…). At most 2 can be held.
 // Streaks are shared across languages: playing in any language counts.
 
 export const MAX_FREEZES = 2;
-export const FREEZE_EVERY = 7;
+export const FIRST_SHIELD = 20;
+export const SHIELD_EVERY = 30;
+/** Does reaching this streak length earn a shield? Days 20, 50, 80, 110… */
+export const earnsShield = (n) => n === FIRST_SHIELD || (n > FIRST_SHIELD && (n - FIRST_SHIELD) % SHIELD_EVERY === 0);
 export const STREAK_BADGES = [3, 7, 14, 30, 50, 100, 200, 365];
 const KEEP_DAYS = 60;
 
@@ -77,7 +81,7 @@ export function recordPlay(s, game, todayKey) {
     o.best = Math.max(o.best, o.current);
     s.days[t] = 'played';
     events.push({ type: 'day', current: o.current });
-    if (o.current % FREEZE_EVERY === 0 && s.freezes < MAX_FREEZES) {
+    if (earnsShield(o.current) && s.freezes < MAX_FREEZES) {
       s.freezes++;
       events.push({ type: 'freeze' });
     }
@@ -96,6 +100,16 @@ export function recordPlay(s, game, todayKey) {
     events.push({ type: 'game', game, current: g.current });
   }
   return events;
+}
+
+/** The game with the longest running streak today: { game, current, best } or null. */
+export function bestGameStreak(s, todayKey) {
+  let top = null;
+  for (const [game, g] of Object.entries(s.games)) {
+    const current = gameStreak(s, game, todayKey);
+    if (current > 0 && (!top || current > top.current)) top = { game, current, best: g.best };
+  }
+  return top;
 }
 
 /** The current streak to show for a game (0 if it has lapsed). */
