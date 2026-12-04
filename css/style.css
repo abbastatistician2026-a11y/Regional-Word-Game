@@ -1171,3 +1171,8 @@ body.contrast { --t-correct: #e66c00; --t-near: #cc79a7; --t-present: #56b4e9; }
 .top-game span { font-size: .8rem; color: var(--muted); letter-spacing: .06em; text-transform: uppercase; }
 .top-game b { font-size: 1.15rem; }
 .top-game small { color: var(--muted); }
+.em-code { font-size: 1.6rem !important; letter-spacing: .4em; text-align: center; }
+/* Keep the email sign-in form inside its window */
+#dlg-email .em-form, #em-step1, #em-step2 { display: grid; gap: 10px; min-width: 0; width: 100%; }
+#dlg-email .em-form input { width: 100%; min-width: 0; box-sizing: border-box; }
+#dlg-email .em-msg, #em-sent { overflow-wrap: anywhere; }

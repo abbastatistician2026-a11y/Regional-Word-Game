@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://apis.google.com https://www.google.com https://www.recaptcha.net; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://www.gstatic.com https://*.firebaseapp.com https://www.google.com https://www.recaptcha.net; img-src 'self' data: blob: https://*.googleusercontent.com; media-src 'self' data:; style-src 'self' 'unsafe-inline'; frame-src https://*.firebaseapp.com https://accounts.google.com https://www.google.com https://www.recaptcha.net; object-src 'none'; base-uri 'self'; form-action 'self'; manifest-src 'self'; worker-src 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://apis.google.com https://www.google.com https://www.recaptcha.net; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://www.gstatic.com https://*.firebaseapp.com https://www.google.com https://www.recaptcha.net https://*.cloudfunctions.net; img-src 'self' data: blob: https://*.googleusercontent.com; media-src 'self' data:; style-src 'self' 'unsafe-inline'; frame-src https://*.firebaseapp.com https://accounts.google.com https://www.google.com https://www.recaptcha.net; object-src 'none'; base-uri 'self'; form-action 'self'; manifest-src 'self'; worker-src 'self'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Word Games India – Hindi, Kannada, Tamil, Urdu, English</title>
@@ -326,15 +326,21 @@
 
   <dialog id="dlg-email">
     <button class="close" data-close aria-label="Close">✕</button>
-    <h2 id="em-title">Sign in with email</h2>
+    <h2>Sign in with email</h2>
     <form id="em-form" class="em-form" novalidate>
-      <label>Email<input type="email" id="em-email" autocomplete="email" required></label>
-      <label>Password<input type="password" id="em-pass" autocomplete="current-password" minlength="6" required></label>
+      <div id="em-step1">
+        <p class="muted small">We will email you a 6-digit code. New here? The same code creates your account.</p>
+        <label>Email<input type="email" id="em-email" autocomplete="email" inputmode="email" required></label>
+      </div>
+      <div id="em-step2" hidden>
+        <p class="muted small" id="em-sent"></p>
+        <label>6-digit code<input id="em-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" class="em-code"></label>
+      </div>
       <p class="em-msg" id="em-msg" role="alert"></p>
-      <button class="primary big" type="submit" id="em-go">Sign in</button>
+      <button class="primary big" type="submit" id="em-go">Send code</button>
     </form>
-    <button class="link-btn" id="em-switch">New here? Create an account</button>
-    <button class="link-btn muted-link" id="em-forgot">Forgot password?</button>
+    <button class="link-btn muted-link" id="em-resend" hidden>Send a new code</button>
+    <button class="link-btn muted-link" id="em-change" hidden>Use a different email</button>
   </dialog>
 
   <dialog id="dlg-manage">

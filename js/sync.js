@@ -3,7 +3,7 @@
 //
 //   adapter.onUser(cb)          cb(user | null) whenever sign-in state changes
 //   adapter.signIn()            starts Google sign-in
-//   adapter.signInEmail({ email, password, create, name }), adapter.resetPassword(email)
+//   adapter.sendEmailCode(email), adapter.verifyEmailCode(email, code)   6-digit email code
 //   adapter.signOut()
 //   adapter.load(uid)           -> { data: {key: value}, times: {key: ms} } | null
 //   adapter.save(uid, doc)      writes the whole document
@@ -202,8 +202,8 @@ export function createSync({ adapter, storage = globalThis.localStorage, now = (
     get user() { return user; },
     get lastSynced() { return lastSynced; },
     signIn: () => adapter.signIn(),
-    signInEmail: (opts) => adapter.signInEmail(opts),
-    resetPassword: (email) => adapter.resetPassword(email),
+    sendEmailCode: (email) => adapter.sendEmailCode(email),
+    verifyEmailCode: (email, code) => adapter.verifyEmailCode(email, code),
     async signOut() {
       if (timer) await push();
       await adapter.signOut();

@@ -12,7 +12,7 @@ It is one static page (HTML, CSS, JavaScript) with no server, no database and no
 - **Difficulty:** Easy, Medium and Hard are separate tracks of levels, each with its own level number, progress and hints. Switch with the chip in every level-based game. Puzzle sizes never overlap between tracks (`TRACK` and `effectiveLevel` in `js/puzzles.js`).
 - **Lantern Words** (`js/games/lantern.js`, `makeLanterns` in `js/puzzles.js`): a calm spelling game. The word's letters float as lanterns among decoys; light them in order from the picture and meaning. No timer. Hard uses look-alike decoys and shows the meaning only.
 - **Terms acceptance:** new players tick "I agree" on the first screen; when `TERMS_VERSION` in `js/app.js` goes up, everyone accepts the new terms once.
-- **Sign-in:** Google or email and password (Settings → Account). Deleting the account and cloud data is under Manage account, behind typing DELETE.
+- **Sign-in:** Google, or email with a 6-digit code sent from statstech2023@gmail.com by Firebase functions in `functions/` (setup: `docs/EMAIL-CODE-SIGNIN.md`). Players stay signed in on a phone until they sign out (Settings → Account). Deleting the account and cloud data is under Manage account, behind typing DELETE.
 - **Word Connect is a real crossword:** words cross across and down, and every run of letters in the grid is one of the puzzle's words. No grid is wider or taller than 8.
 - **Opening card and consent:** a 2-second splash (logo, name, "by StatsTech"). On first open, the player is asked to allow anonymous statistics, with optional name, age group, gender and country.
 - **Voice:** a male voice is preferred, at natural pitch (Natural or Slow & clear), with optional recorded male clips (see `docs/VOICE-AND-AUDIO.md`).

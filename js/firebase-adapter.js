@@ -5,17 +5,19 @@ const VERSION = '11.10.0';
 const CDN = `https://www.gstatic.com/firebasejs/${VERSION}`;
 
 export async function createFirebaseAdapter(config) {
-  const [appMod, authMod, fsMod] = await Promise.all([
+  const [appMod, authMod, fsMod, fnMod] = await Promise.all([
     import(`${CDN}/firebase-app.js`),
     import(`${CDN}/firebase-auth.js`),
     import(`${CDN}/firebase-firestore.js`),
+    import(`${CDN}/firebase-functions.js`),
   ]);
   const { initializeApp } = appMod;
   const {
     getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult,
     signOut, onAuthStateChanged, deleteUser,
-    signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, sendEmailVerification, updateProfile,
+    signInWithCustomToken, setPersistence, browserLocalPersistence,
   } = authMod;
+  const { getFunctions, httpsCallable } = fnMod;
   const { getFirestore, doc, getDoc, setDoc, deleteDoc, onSnapshot, collection, addDoc, serverTimestamp } = fsMod;
 
   // Settings that are ours, not Firebase's, are taken out before Firebase sees the config.
@@ -37,6 +39,9 @@ export async function createFirebaseAdapter(config) {
     }).catch((e) => console.warn('App Check is NOT working:', e && e.message ? e.message : e));
   }
   const auth = getAuth(app);
+  // Stay signed in on this phone (also after closing the app) until the player signs out.
+  setPersistence(auth, browserLocalPersistence).catch(() => {});
+  const fns = getFunctions(app, 'asia-south1');
   const db = getFirestore(app);
   getRedirectResult(auth).catch(() => {});
   const ref = (uid) => doc(db, 'players', uid);
@@ -62,17 +67,14 @@ export async function createFirebaseAdapter(config) {
         throw e;
       }
     },
-    /** Email and password: sign in, or create an account (a check email is sent to confirm it). */
-    async signInEmail({ email, password, create, name }) {
-      if (create) {
-        const cred = await createUserWithEmailAndPassword(auth, email, password);
-        try { if (name) await updateProfile(cred.user, { displayName: name }); } catch { /* optional */ }
-        try { await sendEmailVerification(cred.user); } catch { /* optional */ }
-      } else {
-        await signInWithEmailAndPassword(auth, email, password);
-      }
+    /** Email sign-in with a 6-digit code: send the code, then check it (a new email makes an account). */
+    async sendEmailCode(email) {
+      await httpsCallable(fns, 'sendLoginCode')({ email });
     },
-    resetPassword: (email) => sendPasswordResetEmail(auth, email),
+    async verifyEmailCode(email, code) {
+      const res = await httpsCallable(fns, 'verifyLoginCode')({ email, code });
+      await signInWithCustomToken(auth, res.data.token);
+    },
     signOut: () => signOut(auth),
     async load(uid) {
       const snap = await getDoc(ref(uid));

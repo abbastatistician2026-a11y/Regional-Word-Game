@@ -122,56 +122,85 @@ export async function initCloud({ onRemoteChange }) {
   window.addEventListener('online', () => sync.user && sync.pushNow());
 }
 
-// ---------- Email sign-in ----------
-const EMAIL_ERRORS = {
-  'auth/invalid-credential': 'That email or password is not right.',
-  'auth/wrong-password': 'That email or password is not right.',
-  'auth/user-not-found': 'No account with this email yet. Tap "Create an account".',
-  'auth/email-already-in-use': 'This email already has an account. Sign in instead.',
-  'auth/weak-password': 'Please use at least 6 characters.',
-  'auth/invalid-email': 'Please check the email address.',
-  'auth/too-many-requests': 'Too many tries. Please wait a few minutes.',
-  'auth/network-request-failed': 'No internet connection. Please try again.',
-  'auth/operation-not-allowed': 'Email sign-in is not switched on yet.',
+// ---------- Email sign-in with a 6-digit code ----------
+const CODE_ERRORS = {
+  'bad-email': 'Please check the email address.',
+  'bad-code': 'Please type the 6 digits from the email.',
+  'wait-a-minute': 'A code was just sent. Please wait a minute before asking for another.',
+  'too-many-codes': 'Too many codes for this email. Please try again in an hour.',
+  'no-code': 'Please ask for a code first.',
+  'code-expired': 'That code has expired. Please ask for a new one.',
+  'too-many-tries': 'Too many wrong tries. Please ask for a new code.',
+  'wrong-code': 'That code is not right. Please check the email and try again.',
 };
+function codeError(e) {
+  const msg = e && (e.message || '');
+  if (CODE_ERRORS[msg]) return CODE_ERRORS[msg];
+  const code = (e && e.code) || '';
+  if (code.endsWith('not-found') || code.endsWith('internal') && /not.?found/i.test(msg)) return 'Email sign-in is not switched on yet.';
+  if (code.endsWith('unavailable') || code.endsWith('network-request-failed')) return 'No internet connection. Please try again.';
+  if (code.endsWith('unauthenticated') || code.endsWith('permission-denied')) return 'Could not check this app. Please update the app or try again later.';
+  return 'Something went wrong. Please try again.';
+}
 
 function bindEmail() {
-  let create = false;
-  const paint = () => {
-    $('em-title').textContent = create ? 'Create an account' : 'Sign in with email';
-    $('em-go').textContent = create ? 'Create account' : 'Sign in';
-    $('em-switch').textContent = create ? 'Already have an account? Sign in' : 'New here? Create an account';
-    $('em-pass').autocomplete = create ? 'new-password' : 'current-password';
-    $('em-forgot').hidden = create;
+  let email = '';
+  let waitTimer = null;
+  const step = (n) => {
+    $('em-step1').hidden = n !== 1;
+    $('em-step2').hidden = n !== 2;
+    $('em-change').hidden = n !== 2;
+    $('em-resend').hidden = n !== 2;
+    $('em-go').textContent = n === 1 ? 'Send code' : 'Sign in';
     $('em-msg').textContent = '';
   };
-  $('btn-email').addEventListener('click', () => { create = false; paint(); $('dlg-email').showModal(); });
-  $('em-switch').addEventListener('click', () => { create = !create; paint(); });
-  $('em-forgot').addEventListener('click', async () => {
-    const email = $('em-email').value.trim();
-    if (!email) { $('em-msg').textContent = 'Type your email first, then tap "Forgot password?".'; return; }
-    try {
-      await sync.resetPassword(email);
-      $('em-msg').textContent = 'If this email has an account, a reset link is on its way. Check your inbox.';
-    } catch (e) {
-      $('em-msg').textContent = EMAIL_ERRORS[e && e.code] || 'Could not send the email. Please try again.';
-    }
-  });
-  $('em-form').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const email = $('em-email').value.trim();
-    const password = $('em-pass').value;
-    if (!/^\S+@\S+\.\S+$/.test(email)) { $('em-msg').textContent = EMAIL_ERRORS['auth/invalid-email']; return; }
-    if (password.length < 6) { $('em-msg').textContent = EMAIL_ERRORS['auth/weak-password']; return; }
+  // "Send a new code" unlocks after a minute (the server allows one email a minute).
+  const holdResend = () => {
+    let left = 60;
+    const b = $('em-resend');
+    b.disabled = true;
+    clearInterval(waitTimer);
+    const tick = () => { b.textContent = left > 0 ? `Send a new code (${left}s)` : 'Send a new code'; b.disabled = left > 0; left--; };
+    tick();
+    waitTimer = setInterval(() => { tick(); if (left < 0) clearInterval(waitTimer); }, 1000);
+  };
+  const send = async () => {
     $('em-go').disabled = true;
     try {
-      const name = (JSON.parse(localStorage.getItem('rwg:settings') || '{}').name || '').trim();
-      await sync.signInEmail({ email, password, create, name });
+      await sync.sendEmailCode(email);
+      step(2);
+      $('em-sent').textContent = `We sent a code to ${email}. It works for 10 minutes. Check your spam folder if you cannot see it.`;
+      $('em-code').value = '';
+      $('em-code').focus();
+      holdResend();
+    } catch (e) {
+      $('em-msg').textContent = codeError(e);
+    } finally {
+      $('em-go').disabled = false;
+    }
+  };
+  $('btn-email').addEventListener('click', () => { step(1); $('dlg-email').showModal(); });
+  $('em-change').addEventListener('click', () => step(1));
+  $('em-resend').addEventListener('click', send);
+  $('dlg-email').addEventListener('close', () => clearInterval(waitTimer));
+  $('em-code').addEventListener('input', (e) => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 6); });
+  $('em-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!$('em-step1').hidden) {
+      email = $('em-email').value.trim().toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { $('em-msg').textContent = CODE_ERRORS['bad-email']; return; }
+      await send();
+      return;
+    }
+    const code = $('em-code').value;
+    if (code.length !== 6) { $('em-msg').textContent = CODE_ERRORS['bad-code']; return; }
+    $('em-go').disabled = true;
+    try {
+      await sync.verifyEmailCode(email, code);
       $('dlg-email').close();
-      $('em-pass').value = '';
-      toast(create ? 'Account created. We sent you an email to confirm it.' : 'Signed in', 3000);
+      toast('Signed in. You will stay signed in on this phone until you sign out.', 3500);
     } catch (err) {
-      $('em-msg').textContent = EMAIL_ERRORS[err && err.code] || 'Sign-in did not work. Please try again.';
+      $('em-msg').textContent = codeError(err);
     } finally {
       $('em-go').disabled = false;
     }
