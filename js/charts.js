@@ -19,7 +19,8 @@ export function bars(items, { avg = null, unit = '', label = 'Bar chart', h = 17
   const left = unit.length > 1 ? 50 : 30;
   const bottom = h - 22;
   const top = 12;
-  const max = nice(Math.max(1, ...items.map((i) => i.value), ...(avg || [])));
+  // An even whole number, so the three scale lines read as whole numbers (0, 1, 2 — never 0, 1, 1).
+  const max = Math.max(2, Math.ceil(nice(Math.max(1, ...items.map((i) => i.value), ...(avg || []))) / 2) * 2);
   const bw = (W - left - 6) / items.length;
   let body = '';
   for (const f of [0, 0.5, 1]) {

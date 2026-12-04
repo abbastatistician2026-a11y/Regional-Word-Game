@@ -24,7 +24,7 @@ import connect from './games/connect.js';
 import riddle from './games/riddle.js';
 import memory from './games/memory.js';
 import lantern from './games/lantern.js';
-import { emojiFor } from './emoji.js';
+import { pictureFor } from './emoji.js';
 import { withNativeMeanings } from './meaning.js';
 import course from './games/course.js';
 import insights from './games/insights.js';
@@ -1115,7 +1115,7 @@ function startReview() {
   const byPic = !lang.entries.some((e) => e.gloss); // English: match pictures
   const answerOf = (w) => {
     const e = lang.byWord.get(w);
-    return byPic ? emojiFor(e) : (e && e.gloss);
+    return byPic ? pictureFor(e) : (e && e.gloss);
   };
   const pool = lang.entries.filter((e) => answerOf(e.word));
   const qs = pick.filter((w) => answerOf(w)).map((w) => {

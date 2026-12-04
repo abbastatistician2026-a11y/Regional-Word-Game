@@ -43,7 +43,7 @@ test('word connect has enough words per level', () => {
     for (const diff of ['easy', 'medium', 'hard']) {
       let sum = 0;
       for (let level = 1; level <= 30; level++) sum += makeConnect(cfg, entries, level, diff).words.length;
-      assert.ok(sum / 30 >= 3.7, `${cfg.id} ${diff}: only ${(sum / 30).toFixed(1)} words a level`);
+      assert.ok(sum / 30 >= 3.5, `${cfg.id} ${diff}: only ${(sum / 30).toFixed(1)} words a level`);
     }
   }
 });

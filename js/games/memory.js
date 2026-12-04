@@ -68,7 +68,8 @@ function load() {
   busy = false;
   $('m-level').textContent = `Level ${P.level}${P.replay ? ' · replay' : ''}`;
   $('m-moves').textContent = 'Moves 0';
-  const cols = puzzle.cards.length <= 8 ? 2 : puzzle.cards.length <= 12 ? 3 : 4;
+  // 4 columns (5 for the biggest levels) so a whole level fits on a phone screen.
+  const cols = puzzle.cards.length <= 16 ? 4 : 5;
   const grid = $('m-grid');
   grid.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
   grid.innerHTML = puzzle.cards.map((c) => `

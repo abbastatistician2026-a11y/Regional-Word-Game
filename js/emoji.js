@@ -69,12 +69,52 @@ const BY_CATEGORY = {
   'play:cricket': '🏏', 'colors:orange': '🟧', 'birds:kite (bird)': null, 'birds:kite': null, 'nature:gold': null,
 };
 
+/** The English meaning of an entry, in lower case (English words are their own meaning). */
+const meaningOf = (entry) => ((entry.glossEn !== undefined ? entry.glossEn : entry.gloss) || entry.word).toLowerCase().trim();
+
 /** Emoji for an entry (by its English meaning, or the English word itself), or null. */
 export function emojiFor(entry) {
   // glossEn: the English meaning (gloss may be in the player's own language).
-  const raw = ((entry.glossEn !== undefined ? entry.glossEn : entry.gloss) || entry.word).toLowerCase().trim();
+  const raw = meaningOf(entry);
   const special = `${entry.cat}:${raw}`;
   if (special in BY_CATEGORY) return BY_CATEGORY[special];
-  const key = raw.replace(/\s*\(.*?\)\s*/g, ' ').trim();
-  return E[raw] || E[key] || null;
+  if (E[raw]) return E[raw];
+  // A note in brackets may change the meaning ("kite (bird)" is not a paper kite): only drop
+  // notes that do not, such as "(f)" for a woman friend.
+  const note = (raw.match(/\((.*?)\)/) || [])[1];
+  if (note && !['f', 'm'].includes(note)) return null;
+  return E[raw.replace(/\s*\(.*?\)\s*/g, ' ').trim()] || null;
+}
+
+// Pictures that do not show their word clearly, or that really show another word
+// (courage 🦁 looks like "lion"). They are never used where a player must match a picture.
+export const UNCLEAR = new Set([
+  'courage', 'zoo', 'hope', 'kind', 'play', 'pot', 'pink', 'holi', 'eid', 'rangoli', 'pocket', 'swing',
+  'insect', 'bug', 'calf', 'cattle', 'animal', 'port', 'farm', 'field', 'paddy field', 'rice grain', 'soldier',
+  'thief', 'fair', 'village fair', 'day', 'today', 'time', 'hour', 'minute', 'morning', 'evening', 'dawn',
+  'season', 'autumn', 'spring', 'winter', 'summer', 'colour', 'love', 'happiness', 'happy', 'joy', 'smile',
+  'calm', 'sorry', 'sorrow', 'knowledge', 'language', 'answer', 'work', 'job', 'story', 'library', 'dream',
+  'thanks', 'thank you', 'note', 'test', 'exam', 'festival', 'party', 'feast', 'face', 'food', 'vessel',
+  'kitchen', 'cart', 'horse cart', 'park', 'country', 'town', 'home', 'fruit', 'vegetable', 'sugar', 'glass',
+  'cup', 'mug', 'deepavali', 'diwali', 'jam', 'sauce', 'lime', 'lip', 'nurse', 'husband', 'wife', 'cricket',
+  'holiday', 'sand', 'sky', 'ink', 'chalk', 'kurta', 'cloth', 'button', 'railway', 'class', 'garden', 'samosa',
+]);
+
+// Pictures that look alike: a level never uses two from the same group.
+const LOOKALIKE = [
+  ['🐄', '🐂', '🐃'], ['🐁', '🐀'], ['🐔', '🐓'], ['🐦', '🕊️'], ['🌳', '🌲'], ['🌿', '🌱'], ['🕰️', '⌚'],
+  ['👜', '👛'], ['👗', '🥻'], ['👒', '🧢'], ['👟', '👢', '👡'], ['🚗', '🚕', '🚐'], ['🚚', '🚛'], ['⛵', '🚢'],
+  ['🍋', '🍈'], ['🍎', '🍐'], ['☕', '🍵'], ['🥛', '💧'], ['🍲', '🥣'], ['👩', '👵'], ['👨', '👴'],
+  ['👦', '🧒', '👶'], ['👧', '🧒'], ['🌊', '🏞️'], ['⭐', '🌟'], ['❄️', '🧊'], ['🎵', '🎶'],
+  ['📖', '📓', '📰', '📄'], ['🖊️', '✏️'], ['🤵', '👰'], ['🐆', '🐅'], ['🏘️', '🏙️'], ['⛈️', '🌧️'],
+];
+const groupOf = new Map(LOOKALIKE.flatMap((g, i) => g.map((p) => [p, i])));
+/** A key shared by pictures that look alike (the picture itself if it has no look-alikes). */
+export const lookKey = (pic) => (groupOf.has(pic) ? `group${groupOf.get(pic)}` : pic);
+
+/** Picture for games where the player must recognise it, or null if it would be unclear. */
+export function pictureFor(entry) {
+  const raw = meaningOf(entry);
+  if (UNCLEAR.has(raw) || UNCLEAR.has(raw.replace(/\s*\(.*?\)\s*/g, ' ').trim())) return null;
+  return emojiFor(entry);
 }

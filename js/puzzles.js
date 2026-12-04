@@ -1,6 +1,6 @@
 // Puzzle generators for Word Search and Word Connect. Pure functions, no DOM.
 import { seededRandom, shuffle } from './engine.js';
-import { emojiFor } from './emoji.js';
+import { pictureFor, lookKey } from './emoji.js';
 
 const isAlphabet = (cfg) => cfg.script.mode === 'alphabet';
 
@@ -172,9 +172,9 @@ export function connectSettings(cfg, level) {
   const alpha = isAlphabet(cfg);
   return {
     // Easy may use short words; Medium and Hard use longer ones.
-    minLen: alpha ? (level <= 10 ? 3 : 4) : (level <= 30 ? 2 : 3),
+    minLen: alpha ? (level <= 10 ? 3 : 4) : 3, // never two-letter (two-tile) words
     baseLen: alpha ? Math.min(7, 4 + Math.floor((level - 1) / 5)) : Math.min(5, 3 + Math.floor((level - 1) / 8)),
-    maxWheel: alpha ? Math.min(7, 5 + Math.floor((level - 1) / 8)) : Math.min(8, 6 + Math.floor((level - 1) / 6)),
+    maxWheel: alpha ? Math.min(7, 5 + Math.floor((level - 1) / 8)) : Math.min(8, 7 + Math.floor((level - 1) / 6)),
     words: alpha ? Math.min(7, 4 + Math.floor((level - 1) / 8)) : Math.min(6, 4 + Math.floor((level - 1) / 10)),
   };
 }
@@ -226,7 +226,7 @@ function buildConnect(cfg, entries, level, diff, avoid) {
   //    words from the same category if they cross, else words from any category.
   const order = seedOrder(cfg, usable, st.maxWheel - 1);
   let seeds = 0;
-  for (let k = 0; k < order.length && seeds < 14; k++) {
+  for (let k = 0; k < order.length && seeds < 22; k++) {
     const seed = order[(level - 1 + k * 37) % order.length];
     if (avoid.has(seed.word)) continue; // start from a word not used recently
     seeds++;
@@ -402,11 +402,13 @@ function buildMemory(cfg, entries, level, diff, avoid) {
   const usedPics = new Set();
   const usedGloss = new Set();
   const pairs = [];
-  for (const e of freshFirst(shuffle(entries.filter((x) => emojiFor(x)), rand), avoid)) {
-    const pic = emojiFor(e);
+  // Only clear pictures, and never two that look alike in one level.
+  for (const e of freshFirst(shuffle(entries.filter((x) => pictureFor(x)), rand), avoid)) {
+    const pic = pictureFor(e);
+    if (usedPics.has(lookKey(pic))) continue;
     const g = (e.gloss || e.word).toLowerCase();
-    if (usedPics.has(pic) || usedGloss.has(g)) continue; // every picture and meaning appears once
-    usedPics.add(pic);
+    if (usedGloss.has(g)) continue; // every picture and meaning appears once
+    usedPics.add(lookKey(pic));
     usedGloss.add(g);
     const useMeaning = st.meaningCards && e.gloss && pairs.length % 2 === 1;
     pairs.push({ word: e.word, gloss: e.gloss, pic, label: useMeaning ? e.gloss : pic, isText: !!useMeaning });
@@ -450,7 +452,7 @@ function buildLanterns(cfg, entries, level, diff, avoid) {
   const st = lanternSettings(cfg, level, diff);
   const english = cfg.id === 'en';
   const fits = (e) => e.units.length >= st.lenMin && e.units.length <= st.lenMax
-    && (english ? !!emojiFor(e) : !!e.gloss);
+    && (english ? !!pictureFor(e) : !!e.gloss);
   let pool = entries.filter(fits);
   // A theme for the level when it has enough words; otherwise any words.
   const cat = categoryForLevel(cfg, level);
@@ -481,7 +483,8 @@ function buildLanterns(cfg, entries, level, diff, avoid) {
     }
     const lanterns = shuffle([...e.units.map((t) => ({ text: t, real: true })), ...decoys.map((t) => ({ text: t, real: false }))], rand)
       .map((l, id) => ({ ...l, id }));
-    return { word: e.word, units: e.units, gloss: e.gloss || '', pic: st.picture || english ? emojiFor(e) : null, lanterns, cat: e.cat };
+    // An unclear picture is left out (the meaning is the clue); English always has a clear one.
+    return { word: e.word, units: e.units, gloss: e.gloss || '', pic: st.picture || english ? pictureFor(e) : null, lanterns, cat: e.cat };
   });
   return { words, cat: themedOk ? cat : null };
 }

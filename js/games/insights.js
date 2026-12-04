@@ -7,7 +7,6 @@ import {
   lastDays, linearTrend, median, memorySummary, dailyRates, project, stageFor, insights,
 } from '../stats-model.js';
 import { bars } from '../charts.js';
-import { courseDays } from '../course-data.js';
 
 let C = null;
 let paceGame = 'guess';
@@ -52,23 +51,18 @@ function render() {
   const totalMin = days.reduce((s, d) => s + d.ms, 0) / 60000;
   const playedDays = days.filter((d) => d.ms >= 30000).length;
 
-  // Summary
-  const course = store.get(`rwg:${C.cfg.id}:course`, {});
-  const nDays = courseDays(C.cfg.id);
-  const courseLine = !nDays ? '' : course.done ? '✅ Script course complete'
-    : `📖 Script course: ${course.lesson || 0} of ${nDays} lessons done`;
+  // Summary (Script Course progress is shown on its own card on the home screen)
   $('in-summary').innerHTML = `
     <div class="in-stage"><span class="muted">${esc(C.cfg.name)}</span></div>
     ${mem.met ? `<p class="in-big">You remember about <b>${Math.round(mem.expected)}</b> words</p>
     <p class="muted">Somewhere between ${mem.low} and ${mem.high} · you have seen ${mem.met} words so far</p>`
     : '<p class="in-big">Find words in any game to start counting</p>'}
-    ${stage.next ? `<div class="in-bar"><span style="width:${Math.min(100, (mem.expected / stage.next.min) * 100)}%"></span></div><p class="muted small">Next goal: remember ${stage.next.min} words (${stage.toNext} to go)</p>` : ''}
+    ${mem.met && stage.next ? `<div class="in-bar"><span style="width:${Math.min(100, (mem.expected / stage.next.min) * 100)}%"></span></div><p class="muted small">Next goal: remember ${stage.next.min} words (${stage.toNext} to go)</p>` : ''}
     <div class="in-mini">
       <div><b>${Math.round(totalMin)}</b><span>minutes played</span></div>
       <div><b>${playedDays}</b><span>days played</span></div>
       <div><b>${C.streak()}</b><span>day streak</span></div>
-    </div>
-    ${courseLine ? `<p class="in-course">${courseLine}</p>` : ''}`;
+    </div>`;
 
   // Insight cards
   const cards = insights({ days: a.days, todayKey: today, levelTimes: a.levelTimes, sessions: a.sessions, memory: mem.met ? mem : null });
@@ -77,7 +71,11 @@ function render() {
   // Practice time, last 14 days
   const d14 = lastDays(a.days, today, 14);
   const mins = d14.map((d) => d.minutes);
-  $('in-time').innerHTML = bars(d14.map((d) => ({ label: d.label.split(' ')[0], value: d.minutes })), { unit: ' min', label: 'Minutes played each day' });
+  const WD = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
+  $('in-time').innerHTML = bars(d14.map((d, i) => ({
+    label: i === d14.length - 1 ? 'Today' : WD[new Date(`${d.key}T00:00:00Z`).getUTCDay()],
+    value: d.minutes,
+  })), { unit: ' min', label: 'Minutes played each day' });
   const week = mins.slice(-7).reduce((s, m) => s + m, 0);
   const prev = mins.slice(0, 7).reduce((s, m) => s + m, 0);
   $('in-time-note').textContent = week + prev < 1 ? 'Play a little to see this.'

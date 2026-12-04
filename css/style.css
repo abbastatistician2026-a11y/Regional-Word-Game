@@ -940,8 +940,10 @@ body.dark .co-bubble { background: radial-gradient(circle at 30% 25%, #4a5e7e, #
 .blanks { letter-spacing: .15em; font-weight: 700; }
 
 /* Memory Match */
-.m-wrap { flex: 1; overflow-y: auto; display: flex; align-items: center; justify-content: center; padding: 10px 14px 20px; }
-.m-grid { display: grid; gap: 10px; width: 100%; max-width: 420px; }
+/* Centred when it fits; when taller than the screen it starts at the top and scrolls (plain
+   centring would push the top row under the top bar, out of reach). */
+.m-wrap { flex: 1; overflow-y: auto; display: flex; flex-direction: column; padding: 10px 14px 20px; }
+.m-grid { display: grid; gap: 8px; width: 100%; max-width: 420px; margin: auto; }
 .m-card { aspect-ratio: 3 / 4; border: none; padding: 0; background: none; perspective: 700px; }
 .m-inner { position: relative; display: block; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform .45s var(--ease); }
 .m-card.up .m-inner, .m-card.done .m-inner { transform: rotateY(180deg); }
@@ -952,7 +954,7 @@ body.dark .co-bubble { background: radial-gradient(circle at 30% 25%, #4a5e7e, #
 }
 .m-front { transform: rotateY(180deg); background: var(--surface); border: 2px solid var(--border); box-shadow: var(--card-shadow); padding: 4px; text-align: center; color: var(--fg); font-weight: 700; line-height: 1.15; overflow: hidden; }
 .m-front.pic { font-size: 2.3rem; }
-.m-front.word { font-size: 1.15rem; word-break: break-word; }
+.m-front.word { font-size: clamp(.8rem, 3.8vw, 1.15rem); word-break: break-word; hyphens: auto; }
 .m-card.done .m-front { border-color: var(--correct); background: rgba(46, 138, 106, .1); animation: matched .5s var(--ease); }
 @keyframes matched { 40% { transform: rotateY(180deg) scale(1.08); } }
 
