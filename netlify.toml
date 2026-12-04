@@ -1,7 +1,7 @@
 # Netlify hosting (free plan). Only the app's own files are published, so docs, tools,
 # tests and Play Store notes in this private repository stay private.
 [build]
-  command = "rm -rf dist && mkdir dist && cp -r index.html about.html contact.html privacy.html terms.html delete-account.html manifest.json sw.js css js icons audio .well-known dist/"
+  command = "rm -rf dist && mkdir dist && cp -r index.html about.html contact.html privacy.html terms.html delete-account.html manifest.json sw.js _headers css js icons audio .well-known dist/"
   publish = "dist"
   # Skip the deploy (and save Netlify credits) when a commit changes nothing on the website,
   # for example only docs, tests, tools or Play Store notes. Exit code 0 = skip.

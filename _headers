@@ -1,0 +1,16 @@
+# Response headers for Cloudflare Pages (the same rules as netlify.toml).
+
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: DENY
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+
+# Play checks this file to link the Android app to the website.
+/.well-known/assetlinks.json
+  Content-Type: application/json
+  Access-Control-Allow-Origin: *
+
+# Phones must always check for a new service worker, so updates arrive quickly.
+/sw.js
+  Cache-Control: no-cache
