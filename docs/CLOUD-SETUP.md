@@ -35,7 +35,7 @@ You can find these values again any time: ⚙ **Project settings → General →
 3. **Project support email:** choose your admin email for now (Step 8 explains how to show statstech2023 instead) → **Save**.
 4. **Email sign-in** uses a 6-digit code sent by small server functions, not Firebase's Email/Password provider. Set it up with **docs/EMAIL-CODE-SIGNIN.md** after this guide.
 5. **Settings** tab → **Authorized domains** → **Add domain**, and add each of these:
-   - `wordgames.statstech.in`
+   - `wordgameindia.statstech.in`
    - your Netlify address, for example `word-games-india.netlify.app`
 
    `localhost` is already listed.
@@ -50,7 +50,7 @@ You can find these values again any time: ⚙ **Project settings → General →
 ## Step 5: Deploy and test sign-in, before App Check (10 min)
 
 1. Commit and push `js/firebase-config.js`. Netlify deploys in about a minute.
-2. On your phone, open `https://wordgames.statstech.in`. If the old version shows, pull down to reload, or close and reopen the app.
+2. On your phone, open `https://wordgameindia.statstech.in`. If the old version shows, pull down to reload, or close and reopen the app.
 3. Menu → **Settings → Account → Sign in with Google**. Choose your account.
 4. Play one level, then open Settings again. It should say **"☁️ All progress saved"**.
 5. In Firebase → **Firestore Database → Data**, a `players` collection now holds one document.
@@ -73,7 +73,7 @@ App Check proves to Firestore that a request really comes from your app, not fro
 3. Click **Create key**:
    - **Display name:** `Word Games India web`
    - **Application type:** Web
-   - **Domains:** add `wordgames.statstech.in` and your Netlify address (for example `word-games-india.netlify.app`)
+   - **Domains:** add `wordgameindia.statstech.in` and your Netlify address (for example `word-games-india.netlify.app`)
    - **Checkbox challenge:** **No** (leave it as a score-based key; players should never see a puzzle)
    - Click **Create key**.
 4. Copy the **key ID**. It starts with `6L…`. This is the **site key**. It is not secret; it is meant to be in the website.
@@ -107,7 +107,7 @@ App Check proves to Firestore that a request really comes from your app, not fro
 
 1. **Same project:** at the top of the reCAPTCHA page in Google Cloud, the project ID must match `projectId` in `js/firebase-config.js`.
 2. **Key type:** the key's details must show a **score-based** website key, with **no checkbox challenge**, **not** a "WAF" or "Express" key. If it's wrong, create a new score-based key.
-3. **Domains on the key:** the exact address you open (for example `wordgames.statstech.in`, or `word-games-india.netlify.app`) must be in the key's domain list, without `https://` or a trailing `/`. Allow up to 30 minutes after editing domains.
+3. **Domains on the key:** the exact address you open (for example `wordgameindia.statstech.in`, or `word-games-india.netlify.app`) must be in the key's domain list, without `https://` or a trailing `/`. Allow up to 30 minutes after editing domains.
 4. **Same key in both places:** Firebase → App Check → Apps → your web app → **reCAPTCHA Enterprise** shows exactly the same key as `appCheckSiteKey`. It must be registered on the **reCAPTCHA Enterprise** tab, not the "reCAPTCHA" (v3) tab.
 5. **Classic v3 key:** if the key was made at google.com/recaptcha/admin (a "reCAPTCHA v3" key, which comes with a secret key), either make an Enterprise key as in Step 6a, or set `appCheckProvider: 'v3'` and register it under the **reCAPTCHA** tab with its secret key.
 
@@ -141,8 +141,8 @@ Google shows the **support email** on the Google sign-in screen, in the "develop
    - App name: `Word Games India`
    - User support email: `statstech2023@gmail.com`
    - Developer contact: `statstech2023@gmail.com`
-   - Home page: `https://wordgames.statstech.in`
-   - Privacy policy: `https://wordgames.statstech.in/privacy.html`
+   - Home page: `https://wordgameindia.statstech.in`
+   - Privacy policy: `https://wordgameindia.statstech.in/privacy.html`
    
    Save. The Google sign-in window then shows your app's name instead of `…firebaseapp.com`.
 
@@ -176,7 +176,7 @@ Players see the group address, and messages to it arrive in statstech2023's inbo
 
 - ☐ New project created; Google Analytics off
 - ☐ Six config values from the new project in `js/firebase-config.js`
-- ☐ Google sign-in enabled; `wordgames.statstech.in` and the Netlify address in Authorized domains
+- ☐ Google sign-in enabled; `wordgameindia.statstech.in` and the Netlify address in Authorized domains
 - ☐ Firestore in `asia-south1`; `firestore.rules` published
 - ☐ Sign-in and "All progress saved" work **before** App Check
 - ☐ reCAPTCHA Enterprise key created in the **same** project, with both domains

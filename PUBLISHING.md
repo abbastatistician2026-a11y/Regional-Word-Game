@@ -10,7 +10,7 @@ Work through the steps in order. ☐ = to do.
 
 Play verifies that you own the website through a file at `https://YOUR-DOMAIN/.well-known/assetlinks.json`. That file must be at the **root** of a domain or subdomain.
 
-**Chosen setup:** host on **Netlify** (free, works with this private repository) at **`wordgames.statstech.in`**. The subdomain is free once you own `statstech.in`. `netlify.toml` already publishes only the app files and serves `assetlinks.json` correctly. Step-by-step: docs/NEXT-STEPS-AND-COSTS.md, Steps 2 and 3.
+**Chosen setup:** host on **Netlify** (free, works with this private repository) at **`wordgameindia.statstech.in`**. The subdomain is free once you own `statstech.in`. `netlify.toml` already publishes only the app files and serves `assetlinks.json` correctly. Step-by-step: docs/NEXT-STEPS-AND-COSTS.md, Steps 2 and 3.
 
 Alternative: GitHub Pages, which needs a public repository or a paid GitHub plan for a private one. The file `.nojekyll` (already included) makes Pages publish the `.well-known` folder.
 
@@ -81,7 +81,7 @@ Everything to paste is in `play-store/listing.md`; images are in `play-store/ima
 | News app | No |
 | Data safety | See the table below |
 | Government app / Financial features / Health | No |
-| Account deletion | Yes, accounts can be created (Google or email sign-in). Deletion URL: `https://wordgames.statstech.in/delete-account.html`. In-app: Settings → Account → Manage account → Delete my account and cloud data |
+| Account deletion | Yes, accounts can be created (Google or email sign-in). Deletion URL: `https://wordgameindia.statstech.in/delete-account.html`. In-app: Settings → Account → Manage account → Delete my account and cloud data |
 
 **Data safety form:**
 

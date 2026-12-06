@@ -18,7 +18,7 @@
 - the reminder sender;
 - Play Store texts and images;
 - Netlify hosting settings (`netlify.toml`);
-- the Android wrapper settings (`play-store/twa-manifest.json`, already set to `wordgames.statstech.in`).
+- the Android wrapper settings (`play-store/twa-manifest.json`, already set to `wordgameindia.statstech.in`).
 
 **Still to do:** everything below. Most of it is account setup, which only you can do.
 
@@ -42,7 +42,7 @@ Buy **one** domain, `statstech.in`. **Subdomains cost nothing extra.** You creat
 | Address | Used for |
 |---|---|
 | `statstech.in` | The StatsTech company website (later) |
-| `wordgames.statstech.in` | This app (website, Play Store link, privacy policy) |
+| `wordgameindia.statstech.in` | This app (website, Play Store link, privacy policy) |
 | `nextgame.statstech.in` | Each future app or game |
 
 **What a subdomain does and does not cost:**
@@ -90,13 +90,13 @@ Why Netlify? The GitHub repository is private. GitHub Pages only serves private 
 2. **Add new site → Import an existing project → GitHub.** Allow access to the repository and choose `Regional-Word-Game`.
 3. **Branch to deploy:** `main`. First merge the work branch into `main` on GitHub (a pull request); ask me and I'll prepare it.
 4. Leave the build settings as they are (they come from `netlify.toml`) and click **Deploy**. In a minute you get a test address like `something.netlify.app`. Open it on your phone to check.
-5. **Site configuration → Domain management → Add a domain** → type `wordgames.statstech.in`. Netlify shows a **CNAME** record.
+5. **Site configuration → Domain management → Add a domain** → type `wordgameindia.statstech.in`. Netlify shows a **CNAME** record.
 6. At your registrar, open **DNS settings for statstech.in** → **Add record**:
    - Type: `CNAME`
-   - Name / Host: `wordgames`
+   - Name / Host: `wordgameindia`
    - Value / Points to: the `something.netlify.app` address
 7. Wait 10 minutes to a few hours. Back in Netlify, click **Verify DNS**, then **Provision certificate** for free HTTPS.
-8. Check that `https://wordgames.statstech.in` opens the game.
+8. Check that `https://wordgameindia.statstech.in` opens the game.
 
 From now on, every push to `main` updates the website, and the Play app, automatically.
 
@@ -153,7 +153,7 @@ npm install -g @bubblewrap/cli
 ```
 
 ```bash
-bubblewrap init --manifest https://wordgames.statstech.in/manifest.json
+bubblewrap init --manifest https://wordgameindia.statstech.in/manifest.json
 ```
 
 ```bash
@@ -179,8 +179,8 @@ bubblewrap build
 ### Step 10: Store listing and policy forms (2–3 hours, free)
 
 1. **Store listing:** texts from `play-store/listing.md`, images from `play-store/images/`. **Contact email:** statstech2023@gmail.com.
-2. **Privacy policy URL:** `https://wordgames.statstech.in/privacy.html`.
-3. **Account deletion URL:** `https://wordgames.statstech.in/delete-account.html`.
+2. **Privacy policy URL:** `https://wordgameindia.statstech.in/privacy.html`.
+3. **Account deletion URL:** `https://wordgameindia.statstech.in/delete-account.html`.
 4. **App content:** content rating, target audience **13+**, ads "No" (for now), government / financial / health "No".
 5. **Data safety:** copy the table in PUBLISHING.md §5. It now includes:
    - anonymous app activity, collected after the player taps "Allow";

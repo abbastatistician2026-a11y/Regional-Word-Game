@@ -6,7 +6,7 @@ Do the parts in order. Use your **private admin email** for every account.
 
 ## Part A: Move the website to Cloudflare Pages (about 45 minutes, free)
 
-The Play app is your website in an Android shell, so the website must be reliable before anyone tests. Netlify's free credits have run out, so the site moves to Cloudflare. The address stays `wordgames.statstech.in`, so nothing else changes.
+The Play app is your website in an Android shell, so the website must be reliable before anyone tests. Netlify's free credits have run out, so the site moves to Cloudflare. The address stays `wordgameindia.statstech.in`, so nothing else changes.
 
 1. **Put the finished work on `main`.** GitHub → your repository → **Pull requests → New pull request**:
    - **base:** `main`
@@ -26,14 +26,14 @@ The Play app is your website in an Android shell, so the website must be reliabl
    
    Click **Save and Deploy**.
 4. When it says **Success**, open the `….pages.dev` address it shows and check that the game works.
-5. **Connect your address.** In the Pages project → **Custom domains → Set up a custom domain** → type `wordgames.statstech.in` → Continue. Cloudflare shows a **CNAME** target (your `….pages.dev` address).
-6. **Point GoDaddy at Cloudflare.** GoDaddy → My Products → statstech.in → **DNS** → find the existing **CNAME** record named `wordgames` (it points to Netlify) → **Edit**:
+5. **Connect your address.** In the Pages project → **Custom domains → Set up a custom domain** → type `wordgameindia.statstech.in` → Continue. Cloudflare shows a **CNAME** target (your `….pages.dev` address).
+6. **Point GoDaddy at Cloudflare.** GoDaddy → My Products → statstech.in → **DNS** → find the existing **CNAME** record named `wordgameindia` (it points to Netlify) → **Edit**:
    - change the **Value** to the `….pages.dev` address;
    - save.
    
    Do not touch the TXT record from Search Console.
-7. **Wait** until Cloudflare shows the custom domain as **Active**, usually minutes and sometimes a few hours. Then open `https://wordgames.statstech.in` on your phone; it should load with a padlock.
-8. **In Netlify**, remove `wordgames.statstech.in` from the old project (Domain management), or delete the project.
+7. **Wait** until Cloudflare shows the custom domain as **Active**, usually minutes and sometimes a few hours. Then open `https://wordgameindia.statstech.in` on your phone; it should load with a padlock.
+8. **In Netlify**, remove `wordgameindia.statstech.in` from the old project (Domain management), or delete the project.
 
 Sign-in, App Check and the Firebase settings keep working, because the address is the same.
 
@@ -42,7 +42,7 @@ Sign-in, App Check and the Firebase settings keep working, because the address i
 ## Part B: Build the Android app (about 30 minutes, free)
 
 ### Easiest way: PWABuilder (no installing)
-1. Open **pwabuilder.com**, enter `https://wordgames.statstech.in` and click **Start**.
+1. Open **pwabuilder.com**, enter `https://wordgameindia.statstech.in` and click **Start**.
 2. Click **Package for stores → Android → Generate package**, and set:
    - **Package ID:** `com.statstech.wordgamesindia`
    - **App name:** `Word Games India`
@@ -79,8 +79,8 @@ Accept the declarations.
 | News app | No |
 | Data safety | Copy the table in PUBLISHING.md §5: account name/email (if signed in), anonymous app activity (after "Allow"), optional age group/gender/country, reminder address, feedback. Encrypted in transit: Yes. Deletion: Yes |
 | Government / financial / health | No |
-| Privacy policy | `https://wordgames.statstech.in/privacy.html` |
-| Account deletion | Web link: `https://wordgames.statstech.in/delete-account.html` |
+| Privacy policy | `https://wordgameindia.statstech.in/privacy.html` |
+| Account deletion | Web link: `https://wordgameindia.statstech.in/delete-account.html` |
 | App category | Game → Word |
 | Store listing | Texts in `play-store/listing.md`; icon, feature graphic and screenshots in `play-store/images/` |
 | Countries | India, plus any others you want (see the trader note) |
